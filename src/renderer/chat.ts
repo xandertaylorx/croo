@@ -15,6 +15,7 @@ import { costOf, formatCost } from '../cost.js'
 import { bus, croo, store, type ChatView } from './store.js'
 import type { PermissionMode, SlashCommand } from '../shared/ipc.js'
 import { voiceControls } from './voice.js'
+import { prettyModel } from './format.js'
 import { chatToMarkdown, exportName } from '../exportmd.js'
 
 const VERBS: Record<string, [string, string, IconName]> = {
@@ -140,6 +141,12 @@ function metaText(v: ChatView): string {
   return parts.join(' · ')
 }
 
+/** The status line's clock and tokens, once there is something worth reading (not "4ms"). */
+const statusMeta = (v: ChatView) => {
+  const t = metaText(v)
+  return /^\d+ms\b/.test(t) ? t.replace(/^\d+ms( · )?/, '') : t
+}
+
 /** Every input token, whether the provider's cache served it or not. */
 const inputTokens = (v: ChatView) => (v.tokens?.input ?? 0) + (v.tokens?.cacheRead ?? 0) + (v.tokens?.cacheWrite ?? 0)
 
@@ -149,6 +156,8 @@ setInterval(() => {
   if (!m || !running(m.view)) return
   const turn = m.turns[m.turns.length - 1]
   if (turn && !turn.done) paintTurn(turn)
+  const meta = m.status.querySelector('.status-meta')
+  if (meta) meta.textContent = statusMeta(m.view)
   paintFoot()
 }, 1000)
 
@@ -700,8 +709,7 @@ export function initRuns() {
 function push(v: ChatView, item: Item) {
   v.items.push(item)
   if (m?.view !== v) return
-  m.hero?.remove()
-  m.hero = null
+  if (m.hero) leaveWelcome()
   mount(item).classList.add('enter')
   follow()
 }
@@ -946,9 +954,16 @@ function paintStatus() {
   if (!m) return
   const { view: v, status, frog } = m
   status.replaceChildren()
+  status.className = `status ${v.status}`
   if (v.status !== 'idle') {
     frog.set(v.status === 'thinking' ? 'thinking' : v.status)
-    status.append(frog.el, h('span', { class: `status-label ${v.status === 'thinking' ? 'shimmer' : ''}` }, v.label || 'Thinking…'))
+    const waiting = v.status === 'waiting'
+    status.append(
+      frog.el,
+      h('span', { class: `status-label ${waiting ? '' : 'shimmer'}` }, waiting ? v.label || 'Waiting for your OK' : v.label || 'Thinking…'),
+      h('span', { class: 'status-meta' }, statusMeta(v)),
+      h('span', { class: 'status-hint' }, waiting ? [h('kbd', null, '⌘↵'), ' allow ', h('kbd', null, 'esc'), ' deny'] : [h('kbd', null, 'esc'), ' to stop']),
+    )
   } else if (v.note) {
     frog.set(v.note.startsWith('Stopped') ? 'idle' : v.note.startsWith('Something') ? 'oops' : 'happy')
     const lastTurn = v.items.filter((i) => i.kind === 'user').length - 1
@@ -1396,8 +1411,8 @@ function contextRing(v: ChatView): HTMLElement {
 }
 
 function paintRing(v: ChatView) {
-  const el = document.querySelector<HTMLElement>('.composer-foot .context-ring')
-  const pctEl = document.querySelector<HTMLElement>('.composer-foot .ring-pct')
+  const el = document.querySelector<HTMLElement>('.composer-box .context-ring')
+  const pctEl = document.querySelector<HTMLElement>('.composer-box .ring-pct')
   if (!el) return
   const c = v.context
   el.hidden = !c?.window || !c.used
@@ -1437,7 +1452,7 @@ function paintFoot() {
       local ? 'Runs on this Mac, so it costs nothing.' : price ? 'Cost is an estimate from list prices.' : 'No price is known for this model.',
     ].join(' ')
   }
-  const branch = m.foot.querySelector<HTMLElement>('.foot-branch')
+  const branch = document.querySelector<HTMLElement>('.chat-head .head-branch')
   if (branch) {
     const st = gitStatusNow()
     branch.hidden = !st?.repo || !st.branch
@@ -1502,29 +1517,65 @@ export function currentChat(): ChatView | null {
   return m?.view ?? null
 }
 
+/** Stop the turn that is running in the open chat (Esc). */
+export function stopCurrent(): boolean {
+  if (!m || !running(m.view) || m.view.status === 'waiting') return false
+  void croo.stop(m.view.id)
+  return true
+}
+
+interface Suggestion {
+  icon: IconName
+  title: string
+  text: string
+}
+
+const CODE_SUGGESTIONS: Suggestion[] = [
+  { icon: 'search', title: 'Explain this codebase', text: 'Give me a tour of this project: what it does, how it is laid out, and where I should start reading.' },
+  { icon: 'wrench', title: 'Find and fix a bug', text: 'Look through this project for a real bug, explain what goes wrong, then fix it and add a test.' },
+  { icon: 'check', title: 'Add missing tests', text: 'Find the most important code here that has no tests, and write good tests for it.' },
+  { icon: 'map', title: 'Plan a change', text: 'Before changing anything, help me plan this: ' },
+]
+const CHAT_SUGGESTIONS: Suggestion[] = [
+  { icon: 'globe', title: 'Weather this weekend', text: 'What will the weather be like in Lisbon this weekend?' },
+  { icon: 'sparkle', title: 'Explain simply', text: 'Explain how HTTPS keeps a connection private, as if I were twelve.' },
+  { icon: 'map', title: 'Plan a route', text: 'How long does it take to drive from Porto to Lisbon, and what is worth stopping for?' },
+  { icon: 'pencil', title: 'Help me write', text: 'Help me write a short, friendly message to ' },
+]
+
+/** The empty-session screen goes away the moment the first message lands. */
+function leaveWelcome() {
+  if (!m) return
+  m.hero?.remove()
+  m.hero = null
+  const chat = m.scroll.closest('.chat')
+  chat?.classList.remove('empty')
+  chat?.querySelector('.welcome-tips')?.remove()
+}
+
 export function showChat(view: ChatView, root: HTMLElement) {
   const state = store.state
   const folder = state.workspaces.find((w) => w.path === view.cwd)
-  const profile = state.profiles.find((p) => p.active)
-  const title = allChats().find((c) => c.id === view.id)?.title ?? 'New chat'
+  const title = allChats().find((c) => c.id === view.id)?.title ?? 'New session'
   const plain = view.kind === 'chat'
   if (!plain) loadSlashCommands(view.cwd)
 
   const thread = h('div', { class: 'thread' })
   const scroll = h('div', { class: 'scroll' }, thread)
-  const jump = h('button', { class: 'jump', type: 'button', title: 'Scroll to latest', 'aria-label': 'Scroll to latest', onClick: () => scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' }) }, icon('chevron', 15))
-  const status = h('div', { class: 'status' })
-  const input = h('textarea', { class: 'input-area', rows: 1, placeholder: plain ? 'Message Croo…' : `Ask Croo about ${folder?.name ?? 'this folder'}…`, spellcheck: 'true' })
+  const jump = h('button', { class: 'jump', type: 'button', title: 'Scroll to latest', 'aria-label': 'Scroll to latest', onClick: () => scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' }) }, icon('arrowDown', 15))
+  const status = h('div', { class: 'status', role: 'status', 'aria-live': 'polite' })
+  const where = folder?.name ?? 'this project'
+  const input = h('textarea', { class: 'input-area', rows: 1, placeholder: plain ? 'Message Croo…' : `Ask Croo to build, fix or explain something in ${where}…`, spellcheck: 'true', 'aria-label': 'Message' })
   input.dataset.ph = input.placeholder
   const voice = voiceControls(input, (t) => setStatus(view, 'idle', '', t))
   voiceRefresh = voice.refresh
   const send = h('button', { class: 'send', type: 'button', onClick: () => (running(view) && !input.value.trim() && !view.attachments?.length ? void croo.stop(view.id) : void submit()) })
-  const frog = new Frog(42)
+  const frog = new Frog(26)
 
-  const mode = h('button', { class: 'mode no-drag', type: 'button', onClick: () => toggleModeMenu() })
-  const chip = h('button', { class: 'chip no-drag', type: 'button', onClick: () => openModelMenu(chip, box) })
-  const effort = h('button', { class: 'effort no-drag', type: 'button', onClick: () => toggleEffortMenu() })
-  const toolsBtn = h('button', { class: 'tools-btn no-drag', type: 'button', onClick: () => void toggleToolsMenu() }, icon('wrench', 13), h('span', null, ''))
+  const mode = h('button', { class: 'mode no-drag', type: 'button', 'aria-haspopup': 'menu', onClick: () => toggleModeMenu() })
+  const chip = h('button', { class: 'chip no-drag', type: 'button', 'aria-haspopup': 'dialog', onClick: () => openModelMenu(chip, box) })
+  const effort = h('button', { class: 'effort no-drag', type: 'button', 'aria-haspopup': 'menu', onClick: () => toggleEffortMenu() })
+  const toolsBtn = h('button', { class: 'tools-btn no-drag', type: 'button', 'aria-haspopup': 'dialog', onClick: () => void toggleToolsMenu() }, icon('wrench', 13), h('span', null, ''))
   const composerWrap = h('div', { class: 'composer-wrap' })
   const box = h('div', { class: 'composer-box' })
   const tray = h('div', { class: 'attach-tray', hidden: true })
@@ -1533,12 +1584,10 @@ export function showChat(view: ChatView, root: HTMLElement) {
   const foot = h(
     'div',
     { class: 'composer-foot' },
-    plain ? null : h('button', { class: 'foot-item no-drag', type: 'button', 'data-tip': `${tildify(view.cwd, state.home)} · Files (⌘⇧E)`, onClick: () => bus.files() }, icon('folder', 12), h('span', null, folder?.name ?? tildify(view.cwd, state.home))),
-    plain ? null : h('button', { class: 'foot-item foot-branch no-drag', type: 'button', hidden: true, 'data-tip': 'Review changes (⌘⇧G)', onClick: () => bus.changes() }, icon('branch', 12), h('span', null, '')),
     plain || !folder ? null : instructionChip(folder.instructions, input),
+    h('span', { class: 'foot-hint' }, h('kbd', null, '↵'), ' send', h('i', null, '·'), h('kbd', null, '⇧↵'), ' new line', ...(plain ? [] : [h('i', null, '·'), h('kbd', null, '/'), ' commands', h('i', null, '·'), h('kbd', null, '@'), ' files'])),
     h('span', { class: 'push-right' }),
     h('span', { class: 'foot-usage', hidden: true }),
-    contextRing(view),
   )
   m = { view, els: new Map(), thread, scroll, status, input, send, frog, mode, chip, effort, tray, queue, tasks, foot, toolsBtn, hero: null, stick: true, groups: [], turns: [] }
   const mounted = m
@@ -1608,17 +1657,27 @@ export function showChat(view: ChatView, root: HTMLElement) {
     })
   })
 
-  if (!view.items.length) {
+  const empty = !view.items.length
+  let tips: HTMLElement | null = null
+  if (empty) {
+    const fill = (s: Suggestion) => {
+      input.value = s.text
+      input.dispatchEvent(new Event('input'))
+      input.focus()
+      input.setSelectionRange(input.value.length, input.value.length)
+    }
+    const list = plain ? CHAT_SUGGESTIONS : folder && !folder.instructions.length ? [...CODE_SUGGESTIONS.slice(0, 3), { icon: 'file' as IconName, title: 'Write AGENTS.md', text: '/init' }] : CODE_SUGGESTIONS
     mounted.hero = h(
       'div',
       { class: 'hero' },
-      new Frog(168).el,
-      h('p', { class: 'hero-say' }, `“${SAYINGS[Math.floor(Math.random() * SAYINGS.length)]}”`),
-      h('h1', null, plain ? 'What’s on your mind?' : 'What should we work on?'),
-      plain ? null : h('p', { class: 'hero-path' }, tildify(view.cwd, state.home)),
-      !plain && folder && !folder.instructions.length
-        ? h('button', { class: 'hero-tip', type: 'button', onClick: () => (input.value = '/init', input.dispatchEvent(new Event('input')), input.focus()) }, 'No AGENTS.md yet. Type ', h('kbd', null, '/init'), ' and I will study the project and write one.')
-        : null,
+      new Frog(64).el,
+      h('h1', null, plain ? 'What’s on your mind?' : h('span', null, 'What should we build in ', h('b', null, where), '?')),
+      h('p', { class: 'hero-sub' }, plain ? `“${SAYINGS[Math.floor(Math.random() * SAYINGS.length)]}”` : tildify(view.cwd, state.home)),
+    )
+    tips = h(
+      'div',
+      { class: 'welcome-tips' },
+      list.map((s) => h('button', { class: 'tip-card', type: 'button', onClick: () => fill(s) }, icon(s.icon, 15), h('b', null, s.title), h('small', null, s.text === '/init' ? 'Study the project and write instructions Croo reads every turn' : s.text))),
     )
     thread.append(mounted.hero)
   }
@@ -1628,29 +1687,40 @@ export function showChat(view: ChatView, root: HTMLElement) {
   for (const turn of mounted.turns) if (!(running(view) && turn === mounted.turns[mounted.turns.length - 1])) finishTurn(turn, false)
   restoreRuns(thread, view.id)
 
+  const panelBtn = (cls: string, ic: IconName, tip: string, run: () => void) => h('button', { class: `icon-btn no-drag ${cls}`, type: 'button', title: tip, onClick: run }, icon(ic, 16))
   root.replaceChildren(
     h(
       'section',
-      { class: 'chat' },
+      { class: `chat ${empty ? 'empty' : ''}` },
       h(
         'header',
         { class: 'chat-head drag' },
-        h('button', { class: 'icon-btn no-drag show-when-hidden', type: 'button', title: 'Show sidebar (⌘B)', onClick: () => document.getElementById('app')?.classList.remove('sidebar-hidden') }, icon('sidebar', 17)),
-        h('span', { class: 'chat-title' }, title),
-        h('span', { class: 'chat-folder' }, plain ? '' : (folder?.name ?? '')),
+        h('button', { class: 'icon-btn no-drag show-when-hidden', type: 'button', title: 'Show sidebar (⌘B)', onClick: () => bus.command('toggleSidebar') }, icon('sidebar', 16)),
+        h(
+          'div',
+          { class: 'head-left' },
+          h('span', { class: 'chat-title' }, title),
+          plain ? null : h('button', { class: 'head-crumb no-drag', type: 'button', 'data-tip': `${tildify(view.cwd, state.home)} · Files (⌘⇧E)`, onClick: () => bus.files() }, icon('folder', 13), h('span', null, folder?.name ?? tildify(view.cwd, state.home))),
+          plain ? null : h('button', { class: 'head-crumb head-branch no-drag', type: 'button', hidden: true, 'data-tip': 'Review changes (⌘⇧G)', onClick: () => bus.changes() }, icon('branch', 13), h('span', null, '')),
+        ),
         h('span', { class: 'push-right' }),
-        ...(plain ? [] : [gitBar(), h('span', { class: 'head-sep', 'aria-hidden': 'true' })]),
-        h('button', { class: 'icon-btn no-drag', type: 'button', title: 'Export chat as markdown', onClick: () => void exportCurrent() }, icon('share', 17)),
-        ...(plain
-          ? []
-          : [
-              h('button', { class: 'icon-btn no-drag btn-files', type: 'button', title: 'Files (⌘⇧E)', onClick: () => bus.files() }, icon('folder', 17)),
-              h('button', { class: 'icon-btn no-drag btn-browser', type: 'button', title: 'Browser (⌘⇧B)', onClick: () => bus.browser() }, icon('globe', 17)),
-              h('button', { class: 'icon-btn no-drag btn-term', type: 'button', title: 'Terminal (⌘J)', onClick: () => bus.terminal() }, icon('terminal', 17)),
-            ]),
+        ...(plain ? [] : [gitBar()]),
+        h(
+          'div',
+          { class: 'head-tools' },
+          ...(plain
+            ? []
+            : [
+                panelBtn('btn-files', 'folder', 'Files (⌘⇧E)', () => bus.files()),
+                panelBtn('btn-browser', 'globe', 'Browser (⌘⇧B)', () => bus.browser()),
+                panelBtn('btn-term', 'terminal', 'Terminal (⌘J)', () => bus.terminal()),
+              ]),
+          panelBtn('btn-export', 'share', 'Export as Markdown', () => void exportCurrent()),
+        ),
       ),
       h('div', { class: 'scroll-wrap' }, scroll, jump),
       composerWrap,
+      tips,
     ),
   )
   const attach = h('button', { class: 'attach no-drag', type: 'button', title: 'Attach files or images', onClick: async () => { const r = await croo.pickAttachments(); await addAttachments(r.attachments, r.skipped) } }, icon('plus', 16))
@@ -1661,7 +1731,18 @@ export function showChat(view: ChatView, root: HTMLElement) {
       tray,
       input,
       voice.bar,
-      h('div', { class: 'composer-row' }, attach, chip, effort, toolsBtn, h('span', { class: 'push-right' }), plain ? null : mode, voice.mic, send),
+      h(
+        'div',
+        { class: 'composer-row' },
+        attach,
+        plain ? null : mode,
+        toolsBtn,
+        h('span', { class: 'push-right' }),
+        h('div', { class: 'model-pick' }, chip, effort),
+        contextRing(view),
+        voice.mic,
+        send,
+      ),
     ),
     foot,
   )
@@ -1678,7 +1759,6 @@ export function showChat(view: ChatView, root: HTMLElement) {
   refreshMode()
   paintTray()
   autosize()
-  void profile
   requestAnimationFrame(() => {
     scroll.scrollTop = scroll.scrollHeight
     input.focus()
@@ -1705,8 +1785,8 @@ export function refreshMode() {
   m.mode.replaceChildren(icon(cur.icon, 14), h('span', null, cur.label), icon('chevronDown', 12))
   const { demo, profiles } = store.state
   const model = demo ? 'demo model' : (profiles.find((p) => p.active)?.model ?? 'no model')
-  m.chip.dataset.tip = 'Switch model'
-  m.chip.replaceChildren(h('span', null, model), icon('chevronDown', 11))
+  m.chip.dataset.tip = demo ? 'Switch model' : `${model} · Switch model`
+  m.chip.replaceChildren(h('span', null, prettyModel(model)), icon('chevronDown', 11))
 
   // Effort only shows when the current model has such a setting.
   const levels = demo ? [] : (profiles.find((p) => p.active)?.efforts ?? [])
@@ -1714,11 +1794,12 @@ export function refreshMode() {
   if (levels.length) {
     const now = effectiveEffort(levels)
     m.effort.dataset.tip = 'Reasoning effort'
-    m.effort.replaceChildren(icon('sparkle', 13), h('span', null, EFFORT_LABEL[now]), icon('chevronDown', 11))
+    m.effort.replaceChildren(h('span', null, EFFORT_LABEL[now]), icon('chevronDown', 11))
   }
 }
 
-const EFFORT_LABEL: Record<Effort, string> = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' }
+
+const EFFORT_LABEL: Record<Effort, string> = { auto: 'Adaptive', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' }
 const EFFORT_DESC: Record<Effort, string> = {
   auto: 'Let the model decide how much to think.',
   low: 'Fastest. Little thinking.',

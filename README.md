@@ -15,13 +15,17 @@ Bring your own API key, a Claude or ChatGPT subscription, or a local model. No a
 
 <br>
 
-<img src="docs/screenshots/git.png" alt="Croo: chat on the left, the Git panel with an inline diff on the right" width="920" />
+<img src="docs/screenshots/git.png" alt="Croo in dark mode: sessions on the left, the work log and an edit waiting for approval with its diff, and the message box" width="920" />
 
 </div>
 
 <br>
 
 **Code** mode gives each project folder its own chats and lets the agent read, search, edit and run things in it. **Chat** mode is a plain conversation with no folder and no tools. You decide how much the agent may do on its own, and everything it does is visible: diffs, commands, output, reasoning, time and tokens.
+
+## What’s new in 0.25.0
+
+**A new interface**, rebuilt from scratch with ideas from Claude Code, Codex and GitHub Copilot: a welcome screen with starters, a sidebar that shows which sessions are working or waiting for you, a live status line with **Esc to stop**, coloured permission modes and readable model names in the message box, and clearer approval cards. See the [changelog](CHANGELOG.md).
 
 ## What’s new in 0.19.0
 
@@ -45,7 +49,7 @@ In 0.16.1, Croo's task list sits above the message box and ticks off as it works
 
 | | |
 | --- | --- |
-| **Chat and Code** | Two icons at the top of the sidebar. Code lists your folders with a chat history each; Chat is a flat list of conversations. |
+| **Chat and Code** | Two tabs at the top of the sidebar. Code lists your projects with their sessions, each showing whether it is working or waiting for you; Chat groups conversations by day. A new session opens on a welcome screen with starters. |
 | **MCP servers** | Settings → MCP connects Model Context Protocol servers (a local command or a remote URL). Paste a command, a URL, or the usual `mcpServers` JSON. Their tools are available to the agent in Code mode. |
 | **Long tasks** | Older messages are summarized automatically as the context fills up, and a ring at the top right of the chat shows how full it is. Claude's prompt caching keeps long runs cheap. |
 | **Permission modes** | **Manual** asks before everything. **Auto** runs reads, edits in the folder and known-safe commands, and asks about the rest. **Plan** only looks around, then asks you to approve a plan before anything changes. **Bypass** never asks. `⇧Tab` cycles. |
@@ -57,7 +61,7 @@ In 0.16.1, Croo's task list sits above the message box and ticks off as it works
 | **Run code from the chat** | Shell, Python and Node snippets in a reply get a **Run** button. Output streams under the block with exit code and timing, and **Stop** while it runs. |
 | **Files and Browser** | A `.gitignore`-aware file tree with a syntax-highlighted viewer that wraps long lines, and an in-app browser whose start page finds the dev servers running on your machine. |
 | **Terminal** | A real shell in the folder (`⌘J`), with tabs (`⌘T`). |
-| **Thinking, time and tokens** | Reasoning streams into an expandable "Thought for 4s" row. A live clock and token count run while the agent works. |
+| **Thinking, time and tokens** | Reasoning streams into an expandable "Thought for 4s" row. A status line shows what the agent is doing, a live clock and token count, and that Esc stops it. |
 | **Models and effort** | The model chip lists what your key can actually use. The **Effort** control appears for models that have one and is clamped to what each model accepts. |
 | **Attach and mention** | Paste or drop images and files into the message box, or use the paperclip. Type `@` to pick a file from the folder and it is sent along with your message. Big images are scaled down first. |
 | **Search** | `⌘K` finds chats (by title or what was said), files and actions. |
@@ -68,7 +72,7 @@ In 0.16.1, Croo's task list sits above the message box and ticks off as it works
 | **A frog** | Pixel art that breathes, blinks, hops, catches flies, falls asleep, and reacts to thinking, working, waiting, done and errors. Click it. |
 
 <div align="center">
-<img src="docs/screenshots/chat.png" alt="A chat with a runnable code block and its output" width="49%" />
+<img src="docs/screenshots/chat.png" alt="A new session: What should we build in shop?, the message box and four starters" width="49%" />
 <img src="docs/screenshots/settings.png" alt="Settings: permissions and reasoning effort" width="49%" />
 </div>
 

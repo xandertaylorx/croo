@@ -22,7 +22,7 @@ function copyStatic() {
   // The app icons, shown in Settings → Appearance.
   fs.mkdirSync('dist/renderer/icons', { recursive: true })
   for (const f of fs.readdirSync('build')) if (/^icon.*\.png$/.test(f)) fs.copyFileSync(`build/${f}`, `dist/renderer/icons/${f}`)
-  for (const f of ['index.html', 'styles.css']) fs.copyFileSync(`src/renderer/${f}`, `dist/renderer/${f}`)
+  for (const f of ['index.html', 'styles.css', 'ui.css']) fs.copyFileSync(`src/renderer/${f}`, `dist/renderer/${f}`)
 }
 
 fs.rmSync('dist', { recursive: true, force: true })

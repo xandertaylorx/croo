@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.25.0
+
+A new interface, rebuilt from scratch with ideas from Claude Code, Codex and GitHub Copilot.
+
+- **Welcome screen**: a new session opens on "What should we build in *project*?", with the message box in the middle and four starters below it (explain this codebase, find and fix a bug, add missing tests, plan a change, or write `AGENTS.md` when there is none). Chat mode has its own
+- **New sidebar**: Code and Chat are labelled tabs, with **New session** and **Search** right under them. Sessions hang under their project and show at a glance whether they are working (a spinner), waiting for your OK (an amber dot), or how long ago you last used them. Chat mode groups chats by day: Today, Yesterday, Previous 7 days…
+- **Live status line**: while Croo works, a line under the conversation says what it is doing, for how long and with how many tokens, and that **Esc stops it**, as in Claude Code. When it needs you, it says so, with the keys to allow or deny
+- **Esc to interrupt**: Esc now stops a running turn from the message box (it still answers "no" to a waiting question first)
+- **Header**: the session title, its project and branch as chips, the changes summary and Commit & push, and Files, Browser and Terminal as one group that shows which panels are open
+- **Message box**: one rounded box holding attach, permission mode (coloured: Auto green, Plan blue, Bypass red), tools, the model with readable names (`claude-sonnet-5-5` shows as **Sonnet 5.5**) and effort, the context ring, voice and send. A quiet line below lists the keys (↵ send, ⇧↵ new line, / commands, @ files) and the chat's tokens and cost. A light runs around the box while Croo works
+- **Work log**: each step has a coloured mark on a thin rail, the current one pulses, and reasoning opens as an indented quote
+- **Approvals**: a waiting edit, command or plan is a card with a pulsing marker, the diff or command, and Allow, Always allow and Deny with their keys
+- **New colours** for the Croo palette: cleaner neutrals in light mode and a deeper near-black in dark mode. Crooli is unchanged
+- **Fix**: choosing Light or Dark in Settings was forgotten after switching between Code and Chat, because both settings were saved under the same name
+- **Fix**: the ⌘K search box picked up the styling of the colour swatches in Settings
+- For contributors: `npm run ui` serves the real interface in a browser with made-up data, for working on the UI without Electron. The shell's styles moved to `src/renderer/ui.css`
+
 ## 0.24.0
 
 - **Commit & push in the header**: a `3 +589 −2` summary and a split button at the top right that does the next sensible thing: commit everything with an AI-written message and push, pull, push, publish, or open a pull request with `gh`. Commit, Push, Pull and Create pull request are in its menu. A failure shows what git said and a **Fix in chat** button

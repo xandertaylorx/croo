@@ -110,7 +110,7 @@ diff --git a/src/api.ts b/src/api.ts
 }
 
 const code = scene !== 'cards'
-const view = { chat: chatItems, approve: approveItems, models: chatItems, cards: cardItems }[scene]
+const view = { chat: chatItems, approve: approveItems, models: chatItems, cards: cardItems, empty: [] }[scene] ?? chatItems
 const STATE = {
   platform: 'darwin', version: '0.22.0', home: '/Users/alex', secureKeys: true, ready: true, demo: false, permissionMode: 'auto', effort: 'auto', notify: true, memory: true, diagnostics: true,
   memoryEntries: [], userName: 'Alex', avatar: '', profiles: scene === 'cards' ? profiles.map((p, i) => ({ ...p, active: p.name === 'claude-code', model: p.name === 'claude-code' ? 'claude-haiku-5-5' : p.model })) : profiles,
@@ -135,6 +135,9 @@ window.croo = new Proxy({}, {
       { path: 'src/cache.ts', index: ' ', work: 'M', add: 2, del: 2 }, { path: 'src/api.ts', index: ' ', work: 'M', add: 1, del: 1 }, { path: 'src/cache.test.ts', index: ' ', work: 'M', add: 18, del: 0 } ] })
     if (k === 'gitDiff') return async (_cwd, path) => diffs[path] ?? ''
     if (k === 'suggestCommit') return async () => ({ ok: true, message: 'Include the locale in the cache key' })
+    if (k === 'searchChats') return async (q) => [...STATE.workspaces.flatMap((w) => w.chats), ...STATE.chats].filter((c) => c.title.toLowerCase().includes(String(q).toLowerCase())).map((c) => ({ ...c, kind: 'code', snippet: '' }))
+    if (k === 'searchFiles') return async () => ['src/cache.ts', 'src/api.ts', 'src/cache.test.ts']
+    if (k === 'listTools') return async () => ['read_file', 'edit_file', 'write_file', 'list_files', 'grep', 'bash', 'web_fetch', 'todo_write', 'task'].map((name) => ({ name, description: `The ${name.replace('_', ' ')} tool.` }))
     if (k === 'listModels') return async () => ({ models: [] })
     if (k === 'subscriptionStatus') return async () => []
     if (k === 'fsList') return async () => ({ entries: [] })

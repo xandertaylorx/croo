@@ -7,7 +7,7 @@ import type { AppState, McpServerInfo, PermissionMode } from '../shared/ipc.js'
 import type { Effort } from '../effort.js'
 import { modelList } from './models.js'
 import type { IconName } from './dom.js'
-import { applyFont, applyMode, applyPalette, croo, FONTS, installUpdate, MODES, onUpdateProgress, PALETTES, remember, store, updateProgress } from './store.js'
+import { applyFont, applyMode, applyPalette, croo, currentTheme, FONTS, installUpdate, MODES, onUpdateProgress, PALETTES, remember, store, updateProgress } from './store.js'
 
 type Choice = Preset | 'custom'
 
@@ -537,7 +537,7 @@ export function openSettings() {
   const modeControl = () => {
     const seg = h('div', { class: 'seg-ctl', role: 'radiogroup' })
     const paintMode = () => {
-      const cur = remember.get('mode') ?? 'system'
+      const cur = currentTheme()
       seg.replaceChildren(...MODES.map((m) => h('button', { class: cur === m.id ? 'on' : '', type: 'button', role: 'radio', 'aria-checked': cur === m.id, onClick: () => (applyMode(m.id), paintMode()) }, m.label)))
     }
     paintMode()

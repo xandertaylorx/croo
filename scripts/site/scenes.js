@@ -5,12 +5,16 @@ const scene = new URLSearchParams(location.search).get('scene') || 'chat'
 
 await wait(300)
 if (scene === 'chat') {
-  click('.btn-git')
+  click('.git-sum')
   await wait(400)
   click('.git-row')
   await wait(400)
   // Open the edits group, as if the reader had just clicked it.
   document.querySelectorAll('.work-head')[1]?.click()
+}
+if (scene === 'approve') {
+  // The turn is still waiting on the approval: show its work.
+  click('.turn-head')
 }
 if (scene === 'models') {
   // Settings opens with a fade; capture it once it has settled.

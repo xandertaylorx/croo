@@ -119,10 +119,13 @@ export function applyPalette(id: string) {
 export function applyMode(id: string) {
   const m = MODES.find((x) => x.id === id) ?? MODES[0]
   void croo.setThemeMode(m.id)
-  remember.set('mode', m.id)
+  remember.set('theme', m.id)
 }
+/** The theme used to share the "mode" key with Code/Chat, which overwrote it; read it from there once. */
+const savedTheme = () => remember.get('theme') ?? (['system', 'light', 'dark'].includes(remember.get('mode') ?? '') ? remember.get('mode')! : 'system')
 applyPalette(remember.get('palette') ?? 'default')
-applyMode(remember.get('mode') ?? 'system')
+applyMode(savedTheme())
+export const currentTheme = () => remember.get('theme') ?? 'system'
 
 /** Where an in-app update is, for the sidebar banner and Settings → About. Null when none is running. */
 export let updateProgress: { text: string; fraction?: number } | null = null

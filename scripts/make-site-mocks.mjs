@@ -30,7 +30,8 @@ const port = server.address().port
 
 const out = 'web/mock'
 fs.mkdirSync(out, { recursive: true })
-fs.copyFileSync('dist/renderer/styles.css', `${out}/app-ui.css`)
+// The website gets the app's two stylesheets as one file.
+fs.writeFileSync(`${out}/app-ui.css`, fs.readFileSync('dist/renderer/styles.css', 'utf8') + '\n' + fs.readFileSync('dist/renderer/ui.css', 'utf8'))
 fs.mkdirSync(`${out}/fonts`, { recursive: true })
 for (const f of fs.readdirSync('dist/renderer/fonts')) if (/plus-jakarta/.test(f)) fs.copyFileSync(`dist/renderer/fonts/${f}`, `${out}/fonts/${f}`)
 
@@ -44,6 +45,7 @@ for (const [scene, [w, h]] of Object.entries(SCENES)) {
     .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '')
     .replace(/<link rel="stylesheet" href="(xterm|katex.min).css">/g, '')
     .replace(/<link rel="stylesheet" href="styles.css">/, '<link rel="stylesheet" href="app-ui.css">')
+    .replace(/<link rel="stylesheet" href="ui.css">/, '')
     .replace('<html ', `<html data-scene="${scene}" data-w="${w}" data-h="${h}" `)
     .replace('</head>', '<style>html,body{pointer-events:none;user-select:none;overflow:hidden}</style></head>')
   fs.writeFileSync(`${out}/${scene}.html`, html)

@@ -14,7 +14,8 @@ Guidelines:
 
 - Prefer Node built-ins and native `fetch` over new dependencies. The only runtime dependency is `node-pty` (for the terminal panel); Electron, xterm and the build tools are dev-only.
 - Add or update tests for behaviour changes (`test/`).
-- Colours and layout live in `src/renderer/styles.css`; the frog is drawn in `src/renderer/frog.ts`.
+- The interface's tokens, layout and shell live in `src/renderer/ui.css`; content styles (markdown, cards, settings, panels) in `src/renderer/styles.css`; the frog is drawn in `src/renderer/frog.ts`.
+- `npm run ui` serves the real interface in a browser with made-up data (`scripts/site/stub.js`), so you can work on the UI without Electron.
 - Never commit API keys, tokens or personal config.
 - Open an issue before large changes.
 

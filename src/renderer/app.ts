@@ -1,5 +1,5 @@
 import type { AppState, ChatKind, Command } from '../shared/ipc.js'
-import { answerPending, currentChat, focusComposer, handleEvent, initRuns, refreshHeader, refreshMode, refreshVoice, showChat } from './chat.js'
+import { answerPending, currentChat, focusComposer, handleEvent, initRuns, refreshHeader, refreshMode, refreshVoice, showChat, stopCurrent } from './chat.js'
 import { h, icon } from './dom.js'
 import { Frog } from './frog.js'
 import { renderOnboarding, openSettings, refreshLocalCards, refreshSettings } from './setup.js'
@@ -80,10 +80,10 @@ function emptyFolder(): HTMLElement {
     h(
       'div',
       { class: 'onboarding-body' },
-      new Frog(168).el,
-      h('h1', null, 'Pick a folder to work in'),
-      h('p', { class: 'lede' }, 'Each folder gets its own chats. Drop one here, or choose it.'),
-      h('button', { class: 'btn primary big', type: 'button', onClick: () => void croo.addWorkspace() }, icon('folder', 15), 'Add a folder'),
+      new Frog(96).el,
+      h('h1', null, 'Open a project to start'),
+      h('p', { class: 'lede' }, 'Croo works inside a folder: it reads, edits and runs things there, and each project keeps its own sessions.'),
+      h('button', { class: 'btn primary big', type: 'button', onClick: () => void croo.addWorkspace() }, icon('folder', 15), 'Open a folder…'),
       h('button', { class: 'link', type: 'button', onClick: () => setMode('chat') }, 'Or just chat, no folder needed'),
     ),
   )
@@ -140,7 +140,12 @@ document.addEventListener('keydown', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !document.querySelector('.modal, .mode-menu, .model-menu, .slash-menu') && answerPending('n')) e.preventDefault()
+  if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.modal, .mode-menu, .model-menu, .slash-menu, .effort-menu, .tools-menu, .git-menu, .mention-menu, .restore-pop')) return
+  // Esc answers "no" to a waiting question, and otherwise interrupts the agent, as in Claude Code.
+  // Interrupting only happens from the message box or with nothing focused, so Esc in a dialog never stops a run.
+  const t = e.target as HTMLElement
+  const fromComposer = t === document.body || t.classList?.contains('input-area')
+  if (answerPending('n') || (fromComposer && stopCurrent())) e.preventDefault()
 })
 
 async function boot() {

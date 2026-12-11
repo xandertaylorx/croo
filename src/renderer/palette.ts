@@ -108,7 +108,7 @@ export function openPalette() {
   let timer = 0
   input.addEventListener('input', () => (clearTimeout(timer), (timer = window.setTimeout(() => void search(), 90))))
 
-  root = h('div', { class: 'modal palette', onMousedown: (e: Event) => e.target === root && closePalette() }, h('div', { class: 'palette-card', role: 'dialog', 'aria-label': 'Search' }, h('div', { class: 'palette-bar' }, icon('search', 16), input, h('kbd', null, 'esc')), list))
+  root = h('div', { class: 'modal search-palette', onMousedown: (e: Event) => e.target === root && closePalette() }, h('div', { class: 'palette-card', role: 'dialog', 'aria-label': 'Search' }, h('div', { class: 'palette-bar' }, icon('search', 16), input, h('kbd', null, 'esc')), list))
   document.getElementById('modal-root')!.append(root)
   document.addEventListener('keydown', onKey, true)
   input.focus()
