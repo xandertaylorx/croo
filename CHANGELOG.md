@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.26.0
+
+Settings is now a full page, there is more to make your own, and the agent copes better with every model.
+
+- **Settings, rebuilt as a page**: it fills the window, like the settings in Codex, Claude and VS Code, with sections on the left (General, Models, Agent, Appearance, Keyboard, Tools, Memory, About), one column of plain rows on the right, and **search** that finds any setting by name. **Back to app** or Esc returns you where you were
+- **Models**: says which model Croo is using and through what, then lists **Claude and ChatGPT subscriptions** first (a subscription you have not connected shows whether its CLI is installed and signed in, with a Connect button), then API keys and servers, then models on this Mac
+- **Custom instructions**: write once what you always want, like "reply in British English" or "I use pnpm". It reaches every conversation, with every model, including through the Claude and ChatGPT subscriptions
+- **Make it yours**, each with a good default and a reset: **accent colour** (frog green, blue, violet, orange, pink or graphite), **text size**, **density**, **conversation width**, **send with ↵ or ⌘↵**, and whether **thinking** starts open. The theme picker shows what System, Light and Dark look like
+- **A sturdier agent loop**, for big models and small ones:
+  - A busy or flaky provider (rate limits, overloaded, dropped connections) is retried after a short wait instead of ending the turn
+  - Tools called by the names other agents use (`Read`, `str_replace_editor`, `run_terminal_cmd`…) run as the matching Croo tool
+  - Slightly broken tool arguments (a trailing comma, a code fence, a missing brace) are repaired
+  - An edit whose indentation or trailing spaces are a little off still lands when it matches exactly one place, and files with Windows line endings keep them
+  - A model that goes silent after a tool result is asked once to carry on, and one that repeats the same failing call is told to try something else
+- **Models**: Claude Fable 5.2 is in the Claude subscription list, and new API providers default to current models (Claude Sonnet 5.5, GPT-5.6 Sol)
+
 ## 0.25.0
 
 A new interface, rebuilt from scratch with ideas from Claude Code, Codex and GitHub Copilot.

@@ -69,6 +69,8 @@ export const FORMAT_GUIDE = [
 /** What Croo knows about the user: their name, and (when memory is on) the notes it saved. */
 export interface UserContext {
   name?: string
+  /** Standing instructions the user wrote in Settings. */
+  instructions?: string
   memory?: MemoryEntry[]
   /** Chat mode only: the model can save new notes with the `remember` tool. */
   canRemember?: boolean
@@ -77,6 +79,7 @@ export interface UserContext {
 const userLines = (u?: UserContext) =>
   [
     u?.name ? `The user's name is ${u.name}. Use it sparingly and naturally.` : '',
+    u?.instructions ? `# The user's standing instructions\nFollow these in every reply unless the user says otherwise in the chat:\n${u.instructions}` : '',
     u?.memory ? memoryBlock(u.memory) : '',
     u?.canRemember
       ? 'Memory: when the user tells you something durable and useful about themselves (name, preferences, projects, people, goals, how they like answers), save it with the remember tool, one short sentence per call. Do not save passwords, keys, one-off tasks or anything sensitive. Do not announce it; the app shows a small note. Never save something already listed above.'

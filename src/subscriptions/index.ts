@@ -24,6 +24,7 @@ export interface ExternalTurn {
   plain?: boolean
   oneShot?: boolean
   userName?: string
+  instructions?: string
   signal: AbortSignal
   sink: TurnSink
 }
@@ -49,9 +50,11 @@ export async function runExternal(t: ExternalTurn): Promise<{ sessionId?: string
   const file = findBinary(info.binary)
   if (!file) throw new Error(`${info.label} needs the ${info.binary} command. Install it with: ${info.install}`)
   const reader: StreamReader = t.id === 'claude-code' ? new ClaudeStream(t.sink, t.cwd) : new CodexStream(t.sink, t.cwd)
-  const args = t.id === 'claude-code' ? claudeArgs({ model: t.model, effort: t.effort, mode: t.mode, resume: t.resume, plain: t.plain, oneShot: t.oneShot, userName: t.userName }) : codexArgs({ model: t.model, effort: t.effort, mode: t.mode, cwd: t.cwd, resume: t.resume })
+  const args = t.id === 'claude-code' ? claudeArgs({ model: t.model, effort: t.effort, mode: t.mode, resume: t.resume, plain: t.plain, oneShot: t.oneShot, userName: t.userName, instructions: t.instructions }) : codexArgs({ model: t.model, effort: t.effort, mode: t.mode, cwd: t.cwd, resume: t.resume })
   const past = !t.resume && t.history?.length ? catchUp(t.history) : ''
-  const stdin = past ? `Earlier in this conversation (continue from it, do not repeat it):\n\n${past}\n\n---\n\n${t.prompt}` : t.prompt
+  // Codex takes no extra system prompt, so the user's standing instructions open its conversation instead.
+  const lead = t.id === 'codex' && !t.resume && t.instructions && !t.oneShot ? `Standing instructions from the user, for this whole conversation:\n${t.instructions}\n\n---\n\n` : ''
+  const stdin = lead + (past ? `Earlier in this conversation (continue from it, do not repeat it):\n\n${past}\n\n---\n\n${t.prompt}` : t.prompt)
   let stderr = ''
   const run = spawnLines(file, args, { cwd: t.cwd, signal: t.signal, stdin, onLine: (l) => reader.feed(l), onStderr: (s) => (stderr = (stderr + s).slice(-2000)) })
   const code = await run.done

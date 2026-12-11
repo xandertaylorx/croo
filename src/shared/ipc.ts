@@ -277,6 +277,8 @@ export interface AppState {
   diagnostics: boolean
   memoryEntries: { date: string; text: string }[]
   userName: string
+  /** Standing instructions for every conversation, from Settings. */
+  instructions: string
   /** Small image data URL, or empty. */
   avatar: string
   update?: UpdateInfo
@@ -346,6 +348,7 @@ export interface CrooApi {
   searchFiles(cwd: string, query: string): Promise<string[]>
   searchChats(query: string): Promise<import('../chatsearch.js').ChatHit[]>
   setNotify(on: boolean): Promise<void>
+  setInstructions(text: string): Promise<void>
   setAppIcon(id: 'green' | 'white' | 'black'): Promise<void>
   setThemeMode(mode: 'system' | 'light' | 'dark'): Promise<void>
   setPrice(profile: string, input?: number, output?: number): Promise<void>

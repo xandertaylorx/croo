@@ -42,6 +42,7 @@ const api: CrooApi = {
   deleteLocal: (id) => invoke('local:delete', id),
   setUser: (userName, avatar) => invoke('user:set', userName, avatar),
   setNotify: (on) => invoke('notify:set', on),
+  setInstructions: (text) => invoke('instructions:set', text),
   setAppIcon: (id) => invoke('appicon:set', id),
   setThemeMode: (mode) => invoke('theme:mode', mode),
   setPrice: (profile, input, output) => invoke('profile:price', profile, input, output),

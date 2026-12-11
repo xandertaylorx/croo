@@ -132,6 +132,8 @@ export interface Config {
   /** MCP servers whose tools the agent can use in Code mode, by name. */
   mcpServers?: Record<string, McpServerConfig>
   userName?: string
+  /** Standing instructions the user wrote in Settings; added to every conversation. */
+  instructions?: string
   avatar?: string
   /** Check edited files with the project's type checker or a syntax check and tell the agent about errors. */
   diagnostics?: boolean

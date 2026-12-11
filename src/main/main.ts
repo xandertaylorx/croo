@@ -195,6 +195,7 @@ function buildState(): AppState {
     })),
     memoryEntries: loadMemory(),
     userName: cfg.userName ?? '',
+    instructions: cfg.instructions ?? '',
     avatar: cfg.avatar ?? '',
     update,
     configError,
@@ -375,7 +376,7 @@ function startTurn(chatId: string, rt: Runtime, text: string, atts: Attachment[]
   const active = activeProfile()
   session.profile = active?.[0] ?? 'demo'
 
-  const userCtx: UserContext = { name: cfg.userName || undefined, memory: cfg.memory !== false ? loadMemory() : undefined, canRemember: plain && cfg.memory !== false && !demo }
+  const userCtx: UserContext = { name: cfg.userName || undefined, instructions: cfg.instructions || undefined, memory: cfg.memory !== false ? loadMemory() : undefined, canRemember: plain && cfg.memory !== false && !demo }
   const identity = demo || !active ? undefined : { model: active[1].model, provider: active[0] }
 
   const onUsage = (u: { input: number; output: number; cacheRead?: number; cacheWrite?: number }) => {
@@ -425,6 +426,7 @@ function startTurn(chatId: string, rt: Runtime, text: string, atts: Attachment[]
           history: messages.slice(0, -1),
           plain,
           userName: cfg.userName || undefined,
+          instructions: cfg.instructions || undefined,
           signal: ac.signal,
           sink: {
             thinking: () => emit({ chatId, type: 'thinking' }),
@@ -755,6 +757,11 @@ function registerIpc() {
     cfg = { ...cfg, appIcon: id }
     persist()
     applyDockIcon()
+    pushState()
+  })
+  ipcMain.handle('instructions:set', (_e, text: string) => {
+    cfg = { ...cfg, instructions: String(text ?? '').slice(0, 8000).trim() }
+    persist()
     pushState()
   })
   ipcMain.handle('notify:set', (_e, on: boolean) => {

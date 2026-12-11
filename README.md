@@ -23,6 +23,10 @@ Bring your own API key, a Claude or ChatGPT subscription, or a local model. No a
 
 **Code** mode gives each project folder its own chats and lets the agent read, search, edit and run things in it. **Chat** mode is a plain conversation with no folder and no tools. You decide how much the agent may do on its own, and everything it does is visible: diffs, commands, output, reasoning, time and tokens.
 
+## What’s new in 0.26.0
+
+**Settings is a full page** with search, and has more to make your own: **custom instructions** for every model and subscription, accent colours, text size, density, conversation width and the send key. The agent loop also got sturdier with every model: it retries busy providers, understands tool names from other agents and forgives small slips in edits. See the [changelog](CHANGELOG.md).
+
 ## What’s new in 0.25.0
 
 **A new interface**, rebuilt from scratch with ideas from Claude Code, Codex and GitHub Copilot: a welcome screen with starters, a sidebar that shows which sessions are working or waiting for you, a live status line with **Esc to stop**, coloured permission modes and readable model names in the message box, and clearer approval cards. See the [changelog](CHANGELOG.md).
@@ -73,7 +77,7 @@ In 0.16.1, Croo's task list sits above the message box and ticks off as it works
 
 <div align="center">
 <img src="docs/screenshots/chat.png" alt="A new session: What should we build in shop?, the message box and four starters" width="49%" />
-<img src="docs/screenshots/settings.png" alt="Settings: permissions and reasoning effort" width="49%" />
+<img src="docs/screenshots/settings.png" alt="Settings: a full page, here on Models, with Claude and ChatGPT subscriptions" width="49%" />
 </div>
 
 ## Run it

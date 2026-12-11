@@ -31,10 +31,11 @@ const CODEX_EFFORTS: Effort[] = ['low', 'medium', 'high']
  */
 const BUNDLED: Record<SubscriptionId, SubscriptionModel[]> = {
   'claude-code': [
-    { id: 'claude-fable-5-1', name: 'Claude Fable 5.1', status: 'current', aliases: ['fable'], efforts: CLAUDE_EFFORTS, window: 1_000_000 },
+    { id: 'claude-fable-5-2', name: 'Claude Fable 5.2', status: 'current', aliases: ['fable'], efforts: CLAUDE_EFFORTS, window: 1_000_000, badge: 'new' },
+    { id: 'claude-fable-5-1', name: 'Claude Fable 5.1', status: 'legacy', efforts: CLAUDE_EFFORTS, window: 1_000_000 },
     { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', status: 'current', aliases: ['opus'], efforts: CLAUDE_EFFORTS, window: 1_000_000 },
     { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', status: 'current', aliases: ['sonnet'], efforts: CLAUDE_EFFORTS, window: 1_000_000 },
-    { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', status: 'current', aliases: ['haiku'], efforts: CLAUDE_EFFORTS, window: 200_000, badge: 'new' },
+    { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', status: 'current', aliases: ['haiku'], efforts: CLAUDE_EFFORTS, window: 200_000 },
     { id: 'claude-opus-4-8', name: 'Claude Opus 4.8', status: 'legacy', efforts: CLAUDE_EFFORTS, window: 200_000 },
     { id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', status: 'legacy', efforts: ['low', 'medium', 'high', 'max'], window: 200_000 },
     { id: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', status: 'legacy', window: 200_000 },

@@ -7,6 +7,7 @@ import { CHECKABLE, diagnose } from './tools/diagnostics.js'
 import { skillTool } from './tools/meta.js'
 import { buildSubagentPrompt } from './prompt.js'
 import type { Hooks } from './hooks.js'
+import { EMPTY_REPLY } from './transcript.js'
 
 export interface AgentHooks {
   onThinking(): void
@@ -54,6 +55,47 @@ const FILE_TOOLS = new Set(['write_file', 'edit_file', 'multi_edit'])
 const KEEP_IMAGES = 2
 /** How many times a Stop hook may send the agent back to work in one turn. */
 const MAX_STOP_ROUNDS = 3
+
+/** Errors worth trying again after a pause: rate limits, overloaded servers, dropped connections. */
+export function isTransient(e: unknown): boolean {
+  const msg = String((e as any)?.message ?? e ?? '')
+  return /API error (408|409|425|429|500|502|503|504|520|522|524|529)\b|overloaded|rate.?limit|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|socket hang up|fetch failed|network error|terminated/i.test(msg)
+}
+const RETRY_DELAYS = [1500, 4000, 10000]
+
+/** Wait, unless the user stops the turn first. */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(new Cancelled())
+    const t = setTimeout(() => (signal.removeEventListener('abort', stop), resolve()), ms)
+    const stop = () => (clearTimeout(t), reject(new Cancelled()))
+    signal.addEventListener('abort', stop, { once: true })
+  })
+}
+
+/** Names other agents use for the same tools. Models trained on another harness reach for these first. */
+const TOOL_ALIASES: Record<string, string> = {
+  read: 'read_file', readfile: 'read_file', view: 'read_file', cat: 'read_file', open_file: 'read_file',
+  write: 'write_file', create_file: 'write_file', writefile: 'write_file',
+  edit: 'edit_file', str_replace: 'edit_file', str_replace_editor: 'edit_file', replace: 'edit_file', apply_edit: 'edit_file',
+  multiedit: 'multi_edit',
+  ls: 'list_files', list: 'list_files', glob: 'list_files', list_dir: 'list_files', list_directory: 'list_files', find_files: 'list_files',
+  search: 'grep', search_files: 'grep', ripgrep: 'grep', rg: 'grep', grep_search: 'grep',
+  shell: 'bash', sh: 'bash', run: 'bash', terminal: 'bash', exec: 'bash', execute_command: 'bash', run_command: 'bash', run_terminal_cmd: 'bash',
+  fetch: 'web_fetch', webfetch: 'web_fetch', fetch_url: 'web_fetch',
+  todowrite: 'todo_write', todo: 'todo_write', update_plan: 'todo_write',
+}
+
+/** The offered tool a call means, forgiving case, dashes and well-known names from other agents. */
+export function resolveToolName(name: string, offered: string[]): string {
+  if (offered.includes(name)) return name
+  const n = name.trim().toLowerCase().replace(/^functions?\./, '').replace(/[-\s]/g, '_')
+  const hit = offered.find((o) => o.toLowerCase() === n) ?? (TOOL_ALIASES[n.replace(/_/g, '')] || TOOL_ALIASES[n])
+  return hit && offered.includes(hit) ? hit : name
+}
+
+/** How many times in a row the same call may fail before the model is told to change course. */
+const SAME_FAILURE_LIMIT = 2
 
 const toolsOf = (o: TurnOptions) => (typeof o.tools === 'function' ? o.tools() : (o.tools ?? TOOLS))
 
@@ -105,6 +147,9 @@ export async function runTurn(o: TurnOptions): Promise<void> {
   const maxSteps = o.maxSteps ?? 200
   let lastPrompt = 0
   let stopRounds = 0
+  let nudged = false
+  /** The last failing call and how often it failed in a row: small models can loop on one. */
+  let failing = { key: '', count: 0 }
   const shrink = async (hard: boolean) => {
     if (!o.contextWindow) return false
     hooks.onThinking()
@@ -119,11 +164,12 @@ export async function runTurn(o: TurnOptions): Promise<void> {
     hooks.onThinking()
     const tools = toolsOf(o)
     let res
-    for (let attempt = 0; ; attempt++) {
+    for (let attempt = 0, retries = 0; ; attempt++) {
+      let streamed = false
       try {
         res = await o.provider.chat(
           { system: o.system, messages: trimToolImages(modelView(o.messages)), tools: tools.map((t) => t.spec), signal, effort: o.effort },
-          hooks.onText,
+          (d) => ((streamed = true), hooks.onText(d)),
           hooks.onReasoning,
         )
         break
@@ -132,6 +178,12 @@ export async function runTurn(o: TurnOptions): Promise<void> {
         if (signal.aborted) throw new Cancelled()
         // The request did not fit: summarize harder and try again.
         if (attempt < 2 && isContextOverflow(e) && (await guard(signal, () => shrink(attempt > 0)))) continue
+        // A busy or flaky server: wait and send the same request again, unless part of the reply was already shown.
+        if (!streamed && retries < RETRY_DELAYS.length && isTransient(e)) {
+          hooks.onNote?.(`The provider had a hiccup (${String((e as any)?.message ?? e).split('\n')[0].slice(0, 80)}). Trying again…`)
+          await pause(RETRY_DELAYS[retries++], signal)
+          continue
+        }
         throw e
       }
     }
@@ -142,6 +194,14 @@ export async function runTurn(o: TurnOptions): Promise<void> {
     if (!res.toolCalls.length) {
       const found = extractTextToolCalls(res.text, tools.map((t) => t.spec.name))
       if (found.calls.length) res = { ...res, text: found.rest, toolCalls: found.calls }
+    }
+    const offered = tools.map((t) => t.spec.name)
+    if (res.toolCalls.length) res = { ...res, toolCalls: res.toolCalls.map((c) => ({ ...c, name: resolveToolName(c.name, offered) })) }
+    // Some models end a turn with nothing at all, often right after a tool result. Ask once for the next step.
+    if (!res.toolCalls.length && !res.text.trim() && !nudged && o.messages.some((m) => m.role === 'tool')) {
+      nudged = true
+      o.messages.push({ role: 'assistant', content: EMPTY_REPLY }, { role: 'user', content: 'Your last reply was empty. Continue with the task, or if it is done, give your final answer.', display: 'Croo asked the model to carry on after an empty reply', auto: true })
+      continue
     }
     o.messages.push({ role: 'assistant', content: res.text, toolCalls: res.toolCalls.length ? res.toolCalls : undefined, thinking: res.thinking || undefined, meta: res.meta })
     if (!res.toolCalls.length) {
@@ -169,8 +229,23 @@ export async function runTurn(o: TurnOptions): Promise<void> {
       } else o.messages.push(await execute(calls[i++], o))
     }
     if (o.diagnostics) await checkEdits(calls, o)
+    failing = noteRepeats(calls, o.messages, failing)
   }
   throw new Error(`Stopped after ${maxSteps} steps.`)
+}
+
+/** When the model repeats a call that just failed the same way, say so in the result so it tries something else. */
+function noteRepeats(calls: ToolCall[], messages: Msg[], prev: { key: string; count: number }) {
+  const results = messages.slice(-calls.length)
+  let next = { key: '', count: 0 }
+  for (const c of calls) {
+    const r = results.find((m) => m.role === 'tool' && m.toolCallId === c.id) as Extract<Msg, { role: 'tool' }> | undefined
+    if (!r?.isError) continue
+    const key = `${c.name}:${JSON.stringify(c.args)}`
+    next = { key, count: key === prev.key ? prev.count + 1 : 1 }
+    if (next.count >= SAME_FAILURE_LIMIT) r.content += `\n\nThis exact call has now failed ${next.count} times in a row. Do not repeat it: read the error, check your assumptions (re-read the file, list the folder, look at the command's help), and try a different approach.`
+  }
+  return next
 }
 
 /** After a step that edited files, check them and add any errors to the last edit's result. */

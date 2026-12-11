@@ -12,7 +12,7 @@ import { appendOutput, cleanShell, elapsed } from './run.js'
 import type { Attachment, AttachmentView, RunKind } from '../shared/ipc.js'
 import { attachmentsFromFiles, shrinkImage } from './attach.js'
 import { costOf, formatCost } from '../cost.js'
-import { bus, croo, store, type ChatView } from './store.js'
+import { bus, croo, getPref, store, type ChatView } from './store.js'
 import type { PermissionMode, SlashCommand } from '../shared/ipc.js'
 import { voiceControls } from './voice.js'
 import { prettyModel } from './format.js'
@@ -396,7 +396,10 @@ const traceOf = (text: string) => text.trim().split('\n').filter(Boolean).slice(
 const duration = (s: number) => (s < 1 ? 'a moment' : s < 60 ? `${Math.round(s)}s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`)
 
 /** Claude Code style: a quiet "Thought for 4s" row that opens to show the reasoning. */
+const seenThinking = new WeakSet<Item>()
 function renderThinking(item: Extract<Item, { kind: 'thinking' }>): HTMLElement {
+  // "Thinking: Expanded" in Settings opens each block once; the user can still fold it.
+  if (!seenThinking.has(item)) (seenThinking.add(item), getPref('thinking') === 'expanded' && open.add(item))
   const isOpen = open.has(item)
   const lastLine = traceOf(item.text)
   return h(
@@ -1585,7 +1588,7 @@ export function showChat(view: ChatView, root: HTMLElement) {
     'div',
     { class: 'composer-foot' },
     plain || !folder ? null : instructionChip(folder.instructions, input),
-    h('span', { class: 'foot-hint' }, h('kbd', null, '↵'), ' send', h('i', null, '·'), h('kbd', null, '⇧↵'), ' new line', ...(plain ? [] : [h('i', null, '·'), h('kbd', null, '/'), ' commands', h('i', null, '·'), h('kbd', null, '@'), ' files'])),
+    h('span', { class: 'foot-hint' }, h('kbd', null, getPref('sendKey') === 'mod' ? '⌘↵' : '↵'), ' send', h('i', null, '·'), h('kbd', null, getPref('sendKey') === 'mod' ? '↵' : '⇧↵'), ' new line', ...(plain ? [] : [h('i', null, '·'), h('kbd', null, '/'), ' commands', h('i', null, '·'), h('kbd', null, '@'), ' files'])),
     h('span', { class: 'push-right' }),
     h('span', { class: 'foot-usage', hidden: true }),
   )
@@ -1633,6 +1636,8 @@ export function showChat(view: ChatView, root: HTMLElement) {
       e.preventDefault()
       cycleMode()
     } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      // With "Send with ⌘↵", a plain Return is a new line.
+      if (getPref('sendKey') === 'mod' && !e.metaKey && !e.ctrlKey) return
       e.preventDefault()
       void submit()
     }

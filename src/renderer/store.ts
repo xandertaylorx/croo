@@ -127,6 +127,92 @@ applyPalette(remember.get('palette') ?? 'default')
 applyMode(savedTheme())
 export const currentTheme = () => remember.get('theme') ?? 'system'
 
+/**
+ * Small preferences that live on this Mac only. Each has a default that suits most people; Settings lists the
+ * options and "Reset" puts them all back.
+ */
+export interface PrefDef {
+  label: string
+  options: { id: string; label: string; color?: string }[]
+  default: string
+  apply(id: string): void
+}
+const root = () => document.documentElement
+const setData = (name: string, id: string, def: string) => (id === def ? delete root().dataset[name] : (root().dataset[name] = id))
+export const PREFS = {
+  accent: {
+    label: 'Accent colour',
+    options: [
+      { id: 'frog', label: 'Frog', color: '#1f9d55' },
+      { id: 'blue', label: 'Blue', color: '#2f6fdb' },
+      { id: 'violet', label: 'Violet', color: '#7c5cdb' },
+      { id: 'orange', label: 'Orange', color: '#dd7419' },
+      { id: 'pink', label: 'Pink', color: '#d6457e' },
+      { id: 'graphite', label: 'Graphite', color: '#55554f' },
+    ],
+    default: 'frog',
+    apply: (id: string) => setData('accent', id, 'frog'),
+  },
+  textSize: {
+    label: 'Text size',
+    options: [{ id: 'small', label: 'Small' }, { id: 'default', label: 'Default' }, { id: 'large', label: 'Large' }, { id: 'larger', label: 'Larger' }],
+    default: 'default',
+    apply: (id: string) => {
+      const z = { small: 0.92, large: 1.08, larger: 1.16 }[id]
+      z ? (root().style.zoom = String(z)) : root().style.removeProperty('zoom')
+    },
+  },
+  density: {
+    label: 'Density',
+    options: [{ id: 'compact', label: 'Compact' }, { id: 'default', label: 'Comfortable' }, { id: 'roomy', label: 'Roomy' }],
+    default: 'default',
+    apply: (id: string) => setData('density', id, 'default'),
+  },
+  width: {
+    label: 'Conversation width',
+    options: [{ id: 'narrow', label: 'Narrow' }, { id: 'default', label: 'Default' }, { id: 'wide', label: 'Wide' }, { id: 'full', label: 'Full' }],
+    default: 'default',
+    apply: (id: string) => {
+      const w = { narrow: '660px', wide: '940px', full: '100%' }[id]
+      w ? root().style.setProperty('--col', w) : root().style.removeProperty('--col')
+    },
+  },
+  sendKey: {
+    label: 'Send with',
+    options: [{ id: 'enter', label: '↵ Return' }, { id: 'mod', label: '⌘ ↵' }],
+    default: 'enter',
+    apply: () => {},
+  },
+  thinking: {
+    label: 'Thinking',
+    options: [{ id: 'collapsed', label: 'Collapsed' }, { id: 'expanded', label: 'Expanded' }],
+    default: 'collapsed',
+    apply: (id: string) => setData('thinking', id, 'collapsed'),
+  },
+} satisfies Record<string, PrefDef>
+export type PrefKey = keyof typeof PREFS
+
+export function getPref(key: PrefKey): string {
+  const v = remember.get(`pref.${key}`)
+  return PREFS[key].options.some((o) => o.id === v) ? v! : PREFS[key].default
+}
+export function setPref(key: PrefKey, id: string) {
+  remember.set(`pref.${key}`, id)
+  PREFS[key].apply(id)
+  prefListeners.forEach((f) => f(key))
+}
+const prefListeners = new Set<(key: PrefKey) => void>()
+export const onPref = (f: (key: PrefKey) => void) => prefListeners.add(f)
+for (const k of Object.keys(PREFS) as PrefKey[]) PREFS[k].apply(getPref(k))
+
+/** Everything on the Appearance page back to how Croo ships. */
+export function resetAppearance() {
+  for (const k of Object.keys(PREFS) as PrefKey[]) if (k !== 'sendKey') setPref(k, PREFS[k].default)
+  applyPalette('default')
+  applyFont('default')
+  applyMode('system')
+}
+
 /** Where an in-app update is, for the sidebar banner and Settings → About. Null when none is running. */
 export let updateProgress: { text: string; fraction?: number } | null = null
 const updateListeners = new Set<() => void>()

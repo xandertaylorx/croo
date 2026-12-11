@@ -18,8 +18,10 @@ if (scene === 'approve') {
 }
 if (scene === 'models') {
   // Settings opens with a fade; capture it once it has settled.
-  document.head.insertAdjacentHTML('beforeend', '<style>.modal,.modal-card{animation:none!important}</style>')
+  document.head.insertAdjacentHTML('beforeend', '<style>.modal,.modal-card,.settings-page{animation:none!important}</style>')
   click('button[aria-label="Settings"]')
+  await wait(200)
+  click('.sp-nav-list .nav-btn', 'Models')
   await wait(500)
 }
 document.querySelectorAll('.scroll').forEach((e) => (e.scrollTop = e.scrollHeight))

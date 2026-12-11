@@ -187,6 +187,7 @@ export interface ClaudeRun {
   /** A one-off request (a commit message, a summary): no tools, nothing saved in Claude Code's history. */
   oneShot?: boolean
   userName?: string
+  instructions?: string
 }
 
 /** Croo's permission modes in Claude Code's words. There is no one to ask in a headless run, so Manual allows only reading. */
@@ -201,7 +202,7 @@ export function claudeArgs(r: ClaudeRun): string[] {
   if (r.oneShot) args.push('--tools', '', '--no-session-persistence', '--permission-mode', 'default')
   else if (r.plain) args.push('--tools', 'WebFetch,WebSearch', '--permission-mode', 'default')
   else args.push('--permission-mode', CLAUDE_MODES[r.mode])
-  args.push('--append-system-prompt', [r.userName ? `The user's name is ${r.userName}.` : '', FORMAT_GUIDE].filter(Boolean).join('\n'))
+  args.push('--append-system-prompt', [r.userName ? `The user's name is ${r.userName}.` : '', r.instructions && !r.oneShot ? `The user's standing instructions (follow them unless told otherwise):\n${r.instructions}` : '', FORMAT_GUIDE].filter(Boolean).join('\n'))
   if (r.resume) args.push('--resume', r.resume)
   return args
 }

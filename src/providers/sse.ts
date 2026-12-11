@@ -35,10 +35,20 @@ export async function postJson(url: string, headers: Record<string, string>, bod
 
 export function parseArgs(raw: string): Record<string, any> {
   if (!raw.trim()) return {}
-  try {
-    const v = JSON.parse(raw)
-    return v && typeof v === 'object' ? v : {}
-  } catch {
-    return {}
+  for (const text of [raw, repairJson(raw)]) {
+    try {
+      const v = JSON.parse(text)
+      return v && typeof v === 'object' ? v : {}
+    } catch {}
   }
+  return {}
+}
+
+/** Fix the usual slips in model-written JSON: code fences, trailing commas, a missing closing brace. */
+export function repairJson(raw: string): string {
+  let s = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
+  s = s.replace(/,\s*([}\]])/g, '$1')
+  const open = (s.match(/{/g) ?? []).length - (s.match(/}/g) ?? []).length
+  if (open > 0 && open < 4) s += '}'.repeat(open)
+  return s
 }

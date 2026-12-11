@@ -40,6 +40,9 @@ export function rewindTo(messages: Msg[], ordinal: number): UserMsg | null {
 export const typedCount = (messages: Msg[]) => messages.filter((m) => m.role === 'user' && !m.auto).length
 
 /** The note an automatic message is shown as. */
+/** Stands in for a reply the model left empty, so providers that refuse empty turns accept the history. */
+export const EMPTY_REPLY = '(no reply)'
+
 const autoNote = (m: UserMsg) => m.display ?? 'Croo continued automatically'
 
 /** Turn saved model messages back into what the chat shows. */
@@ -54,7 +57,7 @@ export function toItems(messages: Msg[]): Item[] {
     else if (m.role === 'user') items.push({ kind: 'user', text: m.display ?? m.content, attachments: viewAttachments(m), seconds: m.seconds })
     else if (m.role === 'assistant') {
       if (m.thinking?.trim()) items.push({ kind: 'thinking', text: m.thinking, done: true })
-      if (m.content.trim()) items.push({ kind: 'assistant', text: m.content })
+      if (m.content.trim() && m.content !== EMPTY_REPLY) items.push({ kind: 'assistant', text: m.content })
       for (const c of m.toolCalls ?? []) {
         let summary = ''
         try {
