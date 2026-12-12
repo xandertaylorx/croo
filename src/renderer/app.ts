@@ -80,7 +80,7 @@ function emptyFolder(): HTMLElement {
     h(
       'div',
       { class: 'onboarding-body' },
-      new Frog(96).el,
+      new Frog(105, 'idle', { intro: 'arrive' }).el,
       h('h1', null, 'Open a project to start'),
       h('p', { class: 'lede' }, 'Croo works inside a folder: it reads, edits and runs things there, and each project keeps its own sessions.'),
       h('button', { class: 'btn primary big', type: 'button', onClick: () => void croo.addWorkspace() }, icon('folder', 15), 'Open a folder…'),

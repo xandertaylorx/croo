@@ -153,9 +153,51 @@ if (cmd && !reduceMotion) {
     if (i < full.length) return setTimeout(tick, 14 + Math.random() * 30)
     setTimeout(() => cmd.classList.remove('typing'), 500)
     outs.forEach((o, k) => setTimeout(() => o.classList.remove('wait'), 450 + k * 480))
+    setTimeout(() => $('#hero-frog').play('cheer'), 450 + outs.length * 480)
   }
   setTimeout(tick, 1400)
 }
+
+// The frog on the terminal keeps an eye on the pointer.
+const heroFrog = $('#hero-frog')
+if (heroFrog && !reduceMotion && matchMedia('(hover: hover)').matches) {
+  addEventListener('pointermove', (e) => {
+    if (scrollY > innerHeight) return
+    const r = heroFrog.getBoundingClientRect()
+    const dx = e.clientX - (r.left + r.width / 2)
+    const dy = e.clientY - (r.top + r.height / 2)
+    heroFrog.look(Math.abs(dx) < 70 ? 0 : Math.sign(dx), Math.abs(dy) < 50 ? 0 : Math.sign(dy))
+  }, { passive: true })
+  document.documentElement.addEventListener('pointerleave', () => heroFrog.lookAhead())
+}
+// Copying an install command makes its day.
+document.querySelectorAll('.term .copy').forEach((b) => b.addEventListener('click', () => heroFrog?.play('love')))
+document.querySelectorAll('.installs .copy').forEach((b) => b.addEventListener('click', () => $('#foot-frog')?.play('love')))
+
+// What the frog does for each kind of work. Goes round by itself while in view, until you pick one.
+const moodFrog = $('#mood-frog')
+if (innerWidth <= 620) moodFrog.setAttribute('size', '168')
+const moods = [...document.querySelectorAll('.mood-list button')]
+function showMood(btn) {
+  moods.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
+  $('#mood-line').textContent = btn.dataset.line
+  if (moodFrog.getAttribute('state') === btn.dataset.state) moodFrog.poke()
+  else moodFrog.setAttribute('state', btn.dataset.state)
+}
+let moodTimer = 0
+moods.forEach((b) =>
+  b.addEventListener('click', () => {
+    clearInterval(moodTimer)
+    moodTimer = -1
+    showMood(b)
+  }),
+)
+if (moodFrog && !reduceMotion)
+  new IntersectionObserver(([e]) => {
+    if (moodTimer < 0) return
+    clearInterval(moodTimer)
+    if (e.isIntersecting) moodTimer = setInterval(() => showMood(moods[(moods.findIndex((b) => b.getAttribute('aria-pressed') === 'true') + 1) % moods.length]), 4600)
+  }, { threshold: 0.4 }).observe(moodFrog)
 
 // Permission modes: pick one to read what it does.
 const modeDesc = $('.mode-desc')

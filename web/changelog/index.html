@@ -24,7 +24,7 @@
 <body class="sub" data-page="changelog">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="frog" viewBox="0 0 15 8"><path d="M1 0h5v2h-5zM9 0h5v2h-5zM0 2h15v4h-15zM1 6h13v1h-13zM2 7h2v1h-2zM11 7h2v1h-2z"/><g style="fill:var(--mark-face)"><rect x="3" y="1" width="1" height="2"/><rect x="11" y="1" width="1" height="2"/><rect x="4" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="5" y="5" width="5" height="1"/></g></symbol>
+  <symbol id="frog" viewBox="0 0 17 10"><path d="M2 0h4v1h-4zM11 0h4v1h-4zM1 1h6v1h-6zM10 1h6v1h-6zM1 2h6v1h-6zM10 2h6v1h-6zM1 3h15v1h-15zM0 4h17v1h-17zM0 5h17v1h-17zM0 6h17v1h-17zM0 7h17v1h-17zM1 8h15v1h-15zM0 9h5v1h-5zM12 9h5v1h-5z"/><path style="fill:var(--mark-face)" d="M3 1h2v1h-2zM12 1h2v1h-2zM3 2h2v1h-2zM12 2h2v1h-2zM3 3h2v1h-2zM12 3h2v1h-2zM5 5h1v1h-1zM11 5h1v1h-1zM6 6h5v1h-5z"/></symbol>
 </svg>
 
 <main>
@@ -46,7 +46,7 @@
     </div>
     <div class="subhero-art panel">
       <canvas class="shader" data-mode="fluted" data-palette="plum" aria-hidden="true"></canvas>
-      <div class="latest" id="latest" aria-live="polite"><span class="skeleton w60"></span><span class="skeleton w40"></span></div>
+      <div class="latest" id="latest" aria-live="polite"><croo-frog class="loader" size="84" state="loading"></croo-frog><span class="skeleton w60"></span><span class="skeleton w40"></span></div>
     </div>
   </section>
 
@@ -76,6 +76,7 @@
   </nav>
 </footer>
 
+<script src="/frog.js"></script>
 <script src="/site.js"></script>
 <script src="/changelog.js"></script>
 </body>

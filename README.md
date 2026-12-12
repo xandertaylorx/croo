@@ -73,7 +73,7 @@ In 0.16.1, Croo's task list sits above the message box and ticks off as it works
 | **Cost** | Time, tokens and an estimated cost under each reply. Claude prices are built in, set your own for other providers, local models are free. |
 | **Notifications and updates** | A system notification when a task finishes or needs your OK while Croo is in the background. A notice at the bottom left of the sidebar when a new version is out; download and install progress appears there and in Settings → About. |
 | **Project instructions** | Reads `AGENTS.md`, `CLAUDE.md` and `CROO.md` every turn. `/init` studies the project and writes `AGENTS.md`. |
-| **A frog** | Pixel art that breathes, blinks, hops, catches flies, falls asleep, and reacts to thinking, working, waiting, done and errors. Click it. |
+| **A frog** | Pixel art that acts out the work: reads a book, searches with a magnifying glass, types, runs, surfs the web, puts a hand up when it needs you, celebrates when it is done. Click it. |
 
 <div align="center">
 <img src="docs/screenshots/chat.png" alt="A new session: What should we build in shop?, the message box and four starters" width="49%" />
@@ -150,7 +150,7 @@ The app checks the latest release on launch and every few hours and shows "Croo 
 
 ```
 src/main/       Electron main process, sandboxed preload bridge, terminal (node-pty), git, code runner
-src/renderer/   The UI: plain TypeScript and CSS, no framework (frog.ts is the mascot)
+src/renderer/   The UI: plain TypeScript and CSS, no framework (the mascot is in src/frog)
 src/agent.ts    Model and tool loop        src/providers/   OpenAI, Anthropic, Gemini
 src/tools/      File, search (ripgrep), shell and background jobs, web fetch, task list, diagnostics, plan/task/skill
 src/compact.ts  Context compaction         src/mcp.ts       MCP client (stdio and HTTP)

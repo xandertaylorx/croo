@@ -8,6 +8,7 @@
   --dim: #8b8b86;
   --line: #e4e4e0;
   --frog: #2a9a58;
+  --frog-body: #4fcb70;
   --pill: #e9e9e6;
   --tile-hover: #e6e6e2;
   --btn-bg: #1c1c1a;
@@ -38,6 +39,7 @@
   --dim: #75736e;
   --line: rgba(255, 255, 250, 0.1);
   --frog: #5ed67e;
+  --frog-body: #5ed67e;
   --pill: #2a2927;
   --tile-hover: #33322f;
   --btn-bg: #ecebe8;
@@ -79,7 +81,7 @@ code, pre, kbd { font-family: var(--mono); }
 .panel:has(> [data-palette="ink"]) { background: linear-gradient(120deg, #141312, #262523 50%, #1f6b3f 85%, #5ed67e); }
 
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 600 26px/1 var(--display); letter-spacing: -0.03em; }
-.mark { width: 30px; height: 16px; fill: var(--ink); }
+.mark { width: 34px; height: 20px; fill: var(--ink); }
 
 .display {
   font: 500 clamp(44px, 5.2vw, 88px)/1.0 var(--display);
@@ -180,6 +182,29 @@ code, pre, kbd { font-family: var(--mono); }
 
 @keyframes rise { from { opacity: 0; transform: translateY(26px) scale(.97); } }
 
+/* ---------- the frog ----------
+   The element is only as big as the frog itself; hops and props spill out of its canvas without moving or
+   covering anything you can click. Sized here too, so nothing shifts when the script arrives. */
+croo-frog { position: relative; display: block; flex: none; width: calc(var(--f, 4) * 21px); height: calc(var(--f, 4) * 11px); cursor: pointer; }
+croo-frog canvas { position: absolute; display: block; max-width: none; pointer-events: none; image-rendering: pixelated; }
+.term { position: relative; }
+.perch { --f: 6; --frog-body: #5ed67e; position: absolute; right: 30px; bottom: 26px; }
+/* Where the output would reach the frog, it gets a row of its own. */
+@media (min-width: 901px) and (max-width: 1120px), (max-width: 640px) { .term .term-body { padding-bottom: 116px; } }
+.loader { margin: 8px 0 26px 14px; }
+.installs { position: relative; }
+.napper { --f: 3; position: absolute; left: 56%; bottom: 100%; }
+
+.mood-list { display: flex; flex-wrap: wrap; gap: 8px; max-width: 480px; }
+.mood-list button { all: unset; box-sizing: border-box; cursor: pointer; padding: 11px 16px; border-radius: 999px; background: var(--pill); color: var(--ink-2); font-size: 15px; line-height: 1; transition: background-color .25s ease, color .25s ease; }
+.mood-list button:hover { background: var(--tile-hover); color: var(--ink); }
+.mood-list button[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-fg); }
+.mood-list button:focus-visible { outline: 2px solid var(--frog); outline-offset: 2px; }
+.mood-stage { align-content: center; gap: 56px; --frog-body: #5ed67e; --dim: #a8b3ac; }
+#mood-frog { --f: 12; margin-top: 72px; }
+@media (max-width: 620px) { #mood-frog { --f: 8; } .napper { left: 44%; } }
+.mood-line { padding: 12px 18px; border-radius: 999px; background: rgba(20, 19, 18, .62); color: #f4f3ef; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); font: 400 15px/1 var(--mono); }
+
 /* ---------- 2. stage ---------- */
 .frame.stage { margin-inline: var(--gap); padding: clamp(64px, 8vw, 128px) clamp(16px, 6vw, 112px) 0; }
 .stage-head { max-width: 1180px; margin: 0 auto clamp(40px, 5vw, 72px); }
@@ -273,9 +298,9 @@ code, pre, kbd { font-family: var(--mono); }
 .wm-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
 .wm-lede { max-width: 30em; font: 400 clamp(20px, 1.8vw, 28px)/1.3 var(--display); letter-spacing: -0.02em; }
 .wm-lede b { font-weight: 500; }
-.wm-actions { display: flex; align-items: center; gap: 28px; }
+.wm-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 20px 28px; }
 
-.installs { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.installs { margin-top: 68px; padding-top: 32px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
 .cmdline { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 10px 10px 10px 14px; border-radius: 12px; background: var(--bg); }
 .cmdline code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: 14px; color: var(--ink); scrollbar-width: none; }
 .cmdline .copy { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
@@ -286,7 +311,7 @@ code, pre, kbd { font-family: var(--mono); }
 .fine code { color: var(--ink-2); font-size: 13px; }
 
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding: 28px calc(var(--gap) + var(--pad)); color: var(--dim); font-size: 14px; }
-.foot nav { display: flex; gap: 24px; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 12px 24px; }
 .foot a:hover { color: var(--ink); }
 .foot-badge img { display: block; }
 
@@ -425,7 +450,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 1px; 
 }
 .dock.on { transform: translate(-50%, 0); opacity: 1; }
 .dock .brand { font-size: 19px; gap: 8px; margin-right: 8px; }
-.dock .mark { width: 24px; height: 13px; }
+.dock .mark { width: 25.5px; height: 15px; }
 .dock nav { display: flex; }
 .dock nav a { padding: 9px 12px; border-radius: 999px; font-size: 14px; color: var(--dim); transition: color .2s, background-color .2s; }
 .dock nav a:hover, .dock nav a.on { color: var(--ink); }

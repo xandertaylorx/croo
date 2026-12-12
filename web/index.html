@@ -24,7 +24,7 @@
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="frog" viewBox="0 0 15 8"><path d="M1 0h5v2h-5zM9 0h5v2h-5zM0 2h15v4h-15zM1 6h13v1h-13zM2 7h2v1h-2zM11 7h2v1h-2z"/><g style="fill:var(--mark-face)"><rect x="3" y="1" width="1" height="2"/><rect x="11" y="1" width="1" height="2"/><rect x="4" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="5" y="5" width="5" height="1"/></g></symbol>
+  <symbol id="frog" viewBox="0 0 17 10"><path d="M2 0h4v1h-4zM11 0h4v1h-4zM1 1h6v1h-6zM10 1h6v1h-6zM1 2h6v1h-6zM10 2h6v1h-6zM1 3h15v1h-15zM0 4h17v1h-17zM0 5h17v1h-17zM0 6h17v1h-17zM0 7h17v1h-17zM1 8h15v1h-15zM0 9h5v1h-5zM12 9h5v1h-5z"/><path style="fill:var(--mark-face)" d="M3 1h2v1h-2zM12 1h2v1h-2zM3 2h2v1h-2zM12 2h2v1h-2zM3 3h2v1h-2zM12 3h2v1h-2zM5 5h1v1h-1zM11 5h1v1h-1zM6 6h5v1h-5z"/></symbol>
 </svg>
 
 <div class="dock" inert>
@@ -74,6 +74,7 @@
     <div class="hero-art panel">
       <canvas class="shader" data-mode="fluted" data-palette="frog" aria-hidden="true"></canvas>
       <div class="term" role="group" aria-label="Install with Terminal (recommended)">
+        <croo-frog class="perch" id="hero-frog" size="126" intro="arrive"></croo-frog>
         <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span><button class="copy" type="button" data-copy="#cmd-install"><span class="lbl">Copy</span></button></div>
         <pre class="term-body"><span class="k">curl</span> <span id="cmd-install">-fsSL https://ai.crooli.com/install.sh | bash</span>
 
@@ -94,6 +95,33 @@
     <figure class="app" data-w="1360" data-h="900">
       <div class="app-view"><iframe src="mock/chat.html" title="Croo working on a bug: updates between the work, a folded list of tool calls, and the Git panel with an inline diff" loading="eager" tabindex="-1" scrolling="no"></iframe></div>
     </figure>
+  </section>
+
+  <!-- The frog, and what it is telling you -->
+  <section id="frog-states" class="frame split flip moods">
+    <div class="split-copy">
+      <div class="split-main">
+        <h2 class="display">How’s it going?<br /><span class="dim">Look at the frog.</span></h2>
+        <p class="lede">It acts out whatever Croo is doing, right beside the status line. Reads when it reads, types when it types, puts a hand up when it needs you.</p>
+        <ul class="mood-list">
+          <li><button type="button" aria-pressed="true" data-state="thinking" data-line="Thinking…">Thinking</button></li>
+          <li><button type="button" aria-pressed="false" data-state="reading" data-line="Reading src/cache.ts">Reading</button></li>
+          <li><button type="button" aria-pressed="false" data-state="searching" data-line="Searching getKey(">Searching</button></li>
+          <li><button type="button" aria-pressed="false" data-state="typing" data-line="Editing src/cache.ts">Editing</button></li>
+          <li><button type="button" aria-pressed="false" data-state="running" data-line="Running npm test">Running</button></li>
+          <li><button type="button" aria-pressed="false" data-state="browsing" data-line="Searching the web">On the web</button></li>
+          <li><button type="button" aria-pressed="false" data-state="waiting" data-line="Waiting for your OK">Needs you</button></li>
+          <li><button type="button" aria-pressed="false" data-state="happy" data-line="Done in 48.2s">Done</button></li>
+          <li><button type="button" aria-pressed="false" data-state="oops" data-line="Something went wrong">Stuck</button></li>
+          <li><button type="button" aria-pressed="false" data-state="sleeping" data-line="Nothing to do">Left alone</button></li>
+        </ul>
+      </div>
+    </div>
+    <div class="split-art panel mood-stage">
+      <canvas class="shader" data-mode="silk" data-palette="ink" aria-hidden="true"></canvas>
+      <croo-frog id="mood-frog" size="252" state="thinking"></croo-frog>
+      <p class="mood-line"><span id="mood-line">Thinking…</span></p>
+    </div>
   </section>
 
   <!-- 3. Bento -->
@@ -220,6 +248,7 @@
     </div>
 
     <div class="installs">
+      <croo-frog class="napper" id="foot-frog" size="63" state="sleeping"></croo-frog>
       <div class="cmdline">
         <span class="tag">Recommended</span>
         <code id="cmd-install-2">curl -fsSL https://ai.crooli.com/install.sh | bash</code>
@@ -247,6 +276,7 @@
   </nav>
 </footer>
 
+<script src="/frog.js"></script>
 <script src="/site.js"></script>
 <script src="/app.js"></script>
 </body>

@@ -157,7 +157,7 @@ export function renderOnboarding(root: HTMLElement) {
       h(
         'div',
         { class: 'onboarding-body' },
-        new Frog(168).el,
+        new Frog(168, 'idle', { intro: 'arrive' }).el,
         h('h1', null, 'Welcome to Croo'),
         h('p', { class: 'lede' }, 'A small coding agent with a frog in it. Bring your own API key, a Claude or ChatGPT subscription, or a local model. No account, no telemetry.'),
         store.state.configError ? h('p', { class: 'form-error' }, store.state.configError) : null,
@@ -864,7 +864,7 @@ function memoryPane() {
 function aboutPane() {
   const s = store.state
   return [
-    h('div', { class: 'sp-about' }, new Frog(72).el, h('div', null, h('b', null, 'Croo'), h('small', null, `Version ${s.version}`))),
+    h('div', { class: 'sp-about' }, new Frog(84, 'idle', { intro: 'wave' }).el, h('div', null, h('b', null, 'Croo'), h('small', null, `Version ${s.version}`))),
     group('Updates', updateRow()),
     group(
       'Privacy',

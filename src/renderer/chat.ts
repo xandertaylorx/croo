@@ -1,6 +1,6 @@
 import type { ChatEvent, Item, PreviewDto, ToolInfo } from '../shared/ipc.js'
 import { h, icon, tildify, type IconName } from './dom.js'
-import { Frog, SAYINGS } from './frog.js'
+import { Frog, frogDoing, SAYINGS, type FrogState } from './frog.js'
 import { renderMarkdown } from './markdown.js'
 import { renderCard } from './cards.js'
 import { openModelMenu } from './models.js'
@@ -527,7 +527,7 @@ function renderConfirm(item: Extract<Item, { kind: 'confirm' }>): HTMLElement {
     void croo.answer(v.id, item.id, a)
     remove(item)
     if (a === 'n') setStatus(v, 'thinking')
-    else setStatus(v, 'working', `${verb(item.name, true)} ${item.summary}`)
+    else setStatus(v, 'working', `${verb(item.name, true)} ${item.summary}`, undefined, frogDoing(item.name))
   }
   const title = TITLES[item.name] ?? (item.name.startsWith('mcp__') ? `Use ${mcpLabel(item.name)}?` : 'Allow this?')
   // The plan and a folder's hooks are a yes or no for now, never "always".
@@ -945,8 +945,10 @@ function paintJump() {
   m.scroll.parentElement?.querySelector('.jump')?.classList.toggle('show', away)
 }
 
-function setStatus(v: ChatView, status: ChatView['status'], label = '', note?: string) {
+/** `doing` is what the frog acts out while a tool runs. */
+function setStatus(v: ChatView, status: ChatView['status'], label = '', note?: string, doing: FrogState = 'working') {
   v.status = status
+  v.doing = doing
   v.label = label
   v.note = note
   if (m?.view === v) paintStatus()
@@ -959,7 +961,7 @@ function paintStatus() {
   status.replaceChildren()
   status.className = `status ${v.status}`
   if (v.status !== 'idle') {
-    frog.set(v.status === 'thinking' ? 'thinking' : v.status)
+    frog.set(v.status === 'working' ? (v.doing ?? 'working') : v.status)
     const waiting = v.status === 'waiting'
     status.append(
       frog.el,
@@ -1128,7 +1130,7 @@ export function handleEvent(ev: ChatEvent) {
     case 'toolRunning':
       endThinking(v)
       push(v, { kind: 'tool', name: ev.name, summary: ev.summary, status: 'running' })
-      setStatus(v, 'working', `${verb(ev.name, true)} ${ev.summary}`)
+      setStatus(v, 'working', `${verb(ev.name, true)} ${ev.summary}`, undefined, frogDoing(ev.name))
       break
     case 'toolDone': {
       const run = [...v.items].reverse().find((i) => i.kind === 'tool' && i.status === 'running' && i.name === ev.name && i.summary === ev.summary)
@@ -1573,7 +1575,7 @@ export function showChat(view: ChatView, root: HTMLElement) {
   const voice = voiceControls(input, (t) => setStatus(view, 'idle', '', t))
   voiceRefresh = voice.refresh
   const send = h('button', { class: 'send', type: 'button', onClick: () => (running(view) && !input.value.trim() && !view.attachments?.length ? void croo.stop(view.id) : void submit()) })
-  const frog = new Frog(26)
+  const frog = new Frog(42)
 
   const mode = h('button', { class: 'mode no-drag', type: 'button', 'aria-haspopup': 'menu', onClick: () => toggleModeMenu() })
   const chip = h('button', { class: 'chip no-drag', type: 'button', 'aria-haspopup': 'dialog', onClick: () => openModelMenu(chip, box) })
@@ -1671,11 +1673,19 @@ export function showChat(view: ChatView, root: HTMLElement) {
       input.focus()
       input.setSelectionRange(input.value.length, input.value.length)
     }
+    const heroFrog = new Frog(84, 'idle', { intro: 'arrive' })
+    // It watches you write.
+    let away = 0
+    input.addEventListener('input', () => {
+      heroFrog.look([0, 1])
+      clearTimeout(away)
+      away = window.setTimeout(() => heroFrog.look(null), 1600)
+    })
     const list = plain ? CHAT_SUGGESTIONS : folder && !folder.instructions.length ? [...CODE_SUGGESTIONS.slice(0, 3), { icon: 'file' as IconName, title: 'Write AGENTS.md', text: '/init' }] : CODE_SUGGESTIONS
     mounted.hero = h(
       'div',
       { class: 'hero' },
-      new Frog(64).el,
+      heroFrog.el,
       h('h1', null, plain ? 'What’s on your mind?' : h('span', null, 'What should we build in ', h('b', null, where), '?')),
       h('p', { class: 'hero-sub' }, plain ? `“${SAYINGS[Math.floor(Math.random() * SAYINGS.length)]}”` : tildify(view.cwd, state.home)),
     )
@@ -1954,6 +1964,7 @@ export function answerPending(a: 'y' | 'n'): boolean {
   if (!m || item?.kind !== 'confirm') return false
   void croo.answer(m.view.id, item.id, a)
   remove(item)
-  setStatus(m.view, 'working', a === 'y' ? `${verb(item.name, true)} ${item.summary}` : '')
+  if (a === 'y') setStatus(m.view, 'working', `${verb(item.name, true)} ${item.summary}`, undefined, frogDoing(item.name))
+  else setStatus(m.view, 'thinking')
   return true
 }

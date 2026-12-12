@@ -1589,6 +1589,7 @@ a.src-chip:hover,
 }
 .status .frog {
   flex: none;
+  margin-right: 6px;
 }
 .status-label {
   font-weight: 500;

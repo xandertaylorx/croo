@@ -94,7 +94,7 @@ async function main() {
     list.innerHTML = notes.value.map(fallbackRow).join('')
     $('#rel-note').textContent = 'GitHub’s API didn’t answer, so download links go to each release on GitHub.'
   } else {
-    $('#latest').innerHTML = `<p class="latest-ver">Croo</p><div class="latest-actions"><a class="btn white" href="https://github.com/${REPO}/releases">See releases on GitHub</a></div>`
+    $('#latest').innerHTML = `<croo-frog class="loader" size="84" state="oops"></croo-frog><p class="latest-ver">Croo</p><div class="latest-actions"><a class="btn white" href="https://github.com/${REPO}/releases">See releases on GitHub</a></div>`
     $('#stats').remove()
     list.innerHTML = ''
     $('#rel-note').innerHTML = `Couldn’t reach GitHub just now. <a class="ulink" href="https://github.com/${REPO}/releases">Open the releases on GitHub</a>.`

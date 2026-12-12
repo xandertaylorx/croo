@@ -25,7 +25,7 @@ await new Promise((r) => server.listen(0, r))
 // Drawn at 2x and scaled down, so type and the pixel frog come out clean.
 const png = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'croo-og-')), 'og.png')
 try {
-  await run(CHROME, ['--headless=new', '--hide-scrollbars', '--force-device-scale-factor=2', `--window-size=${W},${H}`, '--virtual-time-budget=5000', `--screenshot=${png}`, `http://localhost:${server.address().port}/og.html`], { timeout: 60000 })
+  await run(CHROME, ['--headless=new', '--hide-scrollbars', '--force-prefers-reduced-motion', '--force-device-scale-factor=2', `--window-size=${W},${H}`, '--virtual-time-budget=5000', `--screenshot=${png}`, `http://localhost:${server.address().port}/og.html`], { timeout: 60000 })
   await run('sips', ['-z', String(H), String(W), '-s', 'format', 'jpeg', '-s', 'formatOptions', '90', png, '--out', OUT])
   console.log(`wrote ${OUT} (${Math.round(fs.statSync(OUT).size / 1024)} KB)`)
 } finally {

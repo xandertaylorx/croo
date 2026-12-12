@@ -747,13 +747,18 @@ textarea {
 
 /* ---------- frog ---------- */
 
+/* Takes up only the frog itself; hops, props and confetti spill out of the box without moving or blocking anything. */
 .frog {
+  position: relative;
   flex: none;
   display: block;
   cursor: pointer;
 }
 .frog canvas {
+  position: absolute;
   display: block;
+  max-width: none;
+  pointer-events: none;
   image-rendering: pixelated;
 }
 
@@ -5134,6 +5139,7 @@ a.src-chip:hover,
 }
 .status .frog {
   flex: none;
+  margin-right: 6px;
 }
 .status-label {
   font-weight: 500;

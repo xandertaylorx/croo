@@ -112,7 +112,7 @@ diff --git a/src/api.ts b/src/api.ts
 const code = scene !== 'cards'
 const view = { chat: chatItems, approve: approveItems, models: chatItems, cards: cardItems, empty: [] }[scene] ?? chatItems
 const STATE = {
-  platform: 'darwin', version: '0.26.0', home: '/Users/alex', secureKeys: true, ready: true, demo: false, permissionMode: 'auto', effort: 'auto', notify: true, memory: true, diagnostics: true,
+  platform: 'darwin', version: '0.27.0', home: '/Users/alex', secureKeys: true, ready: true, demo: false, permissionMode: 'auto', effort: 'auto', notify: true, memory: true, diagnostics: true,
   memoryEntries: [], userName: 'Alex', avatar: '', instructions: '', appIcon: 'green', profiles: scene === 'cards' ? profiles.map((p, i) => ({ ...p, active: p.name === 'claude-code', model: p.name === 'claude-code' ? 'claude-haiku-5-5' : p.model })) : profiles,
   localModels: [], engine: false, voice: { engine: false, status: 'none', progress: 0, bytes: 0 }, mcpServers: [],
   workspaces: [{ path: '/Users/alex/code/shop', name: 'shop', missing: false, instructions: ['AGENTS.md'], chats: [
@@ -126,6 +126,27 @@ const STATE = {
 localStorage.clear()
 localStorage.setItem('croo.mode', code ? 'code' : 'chat')
 localStorage.setItem('croo.lastChat.' + (code ? 'code' : 'chat'), 'c1')
+
+/** ?scene=live: a made-up turn that goes through every kind of tool, then asks, then finishes; over and over. */
+async function playTurn(cb) {
+  const emit = (ev) => cb({ chatId: 'c1', ...ev })
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const HOLD = Number(new URLSearchParams(location.search).get('hold')) || 4000
+  const steps = [['read_file', 'src/cache.ts'], ['grep', 'getKey('], ['edit_file', 'src/cache.ts'], ['bash', 'npm test'], ['web_search', 'cache key locale'], ['mcp__github__create_issue', 'Follow-up']]
+  await wait(800)
+  for (;;) {
+    for (const [name, summary] of steps) {
+      emit({ type: 'toolRunning', name, summary })
+      await wait(HOLD)
+      emit({ type: 'toolDone', name, summary, ok: true, result: 'ok' })
+      await wait(HOLD)
+    }
+    emit({ type: 'done', seconds: 48.2 })
+    await wait(HOLD * 2)
+    emit({ type: 'error', message: 'The provider dropped the connection.' })
+    await wait(HOLD)
+  }
+}
 
 window.croo = new Proxy({}, {
   get: (_, k) => {
@@ -141,6 +162,7 @@ window.croo = new Proxy({}, {
     if (k === 'listModels') return async () => ({ models: [] })
     if (k === 'subscriptionStatus') return async () => [{ id: 'claude-code', installed: true, signedIn: true, version: '2.1.332', account: 'max · claude.ai' }, { id: 'codex', installed: true, signedIn: true, version: '0.98.0', account: 'Logged in using ChatGPT' }]
     if (k === 'fsList') return async () => ({ entries: [] })
+    if (k === 'onEvent' && scene === 'live') return playTurn
     if (String(k).startsWith('on')) return () => {}
     return async () => ({ ok: true, entries: [], files: [], items: [], commands: [], models: [] })
   },

@@ -560,7 +560,7 @@ const browser = (() => {
           : [h('div', { class: 'start-label' }, 'No dev servers running. Start one in the terminal and it shows up here.')]),
       )
     })
-    return h('div', { class: 'start' }, new Frog(84).el, h('h2', null, 'Browser'), h('p', null, 'Open a page, or preview what you are building.'), chips)
+    return h('div', { class: 'start' }, new Frog(84, 'browsing').el, h('h2', null, 'Browser'), h('p', null, 'Open a page, or preview what you are building.'), chips)
   }
 
   const view = (): HTMLElement => {

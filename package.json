@@ -1,7 +1,7 @@
 {
   "name": "croo",
   "productName": "Croo",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Croo: a minimal desktop AI coding agent with a frog in it. Bring your own API key.",
   "private": true,
   "type": "module",
@@ -16,7 +16,7 @@
     "test": "vitest run",
     "ui": "node scripts/preview-ui.mjs",
     "typecheck": "tsc --noEmit",
-    "icon": "node scripts/make-icon.mjs",
+    "frog": "node scripts/make-frog.mjs",
     "engine": "node scripts/fetch-engine.mjs",
     "pack": "npm run engine && npm run build && electron-builder --dir",
     "dist": "npm run engine && npm run build && electron-builder --mac",

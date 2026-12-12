@@ -1,3 +1,4 @@
+import type { FrogState } from '../frog/brain.js'
 import type { AppState, Attachment, ChatKind, Command, CrooApi, Item, TokenCount, UpdateProgress } from '../shared/ipc.js'
 
 declare global {
@@ -17,6 +18,8 @@ export interface ChatView {
   items: Item[]
   status: ChatStatus
   label: string
+  /** What the frog acts out while a tool runs. */
+  doing?: FrogState
   /** Quiet line after a turn, like "Done in 3.2s". */
   note?: string
   draft: string

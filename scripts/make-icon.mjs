@@ -1,22 +1,11 @@
-// Draws the app icons from the frog's pixel grid. No dependencies.
-//   node scripts/make-icon.mjs
+// Draws the app icons from the frog's pixel grid: '#' is the frog, anything else the background.
+// Called by scripts/make-frog.mjs (npm run frog), which gets the grid from the app's own art.
 // Three variants, only the colours differ: green on black (the default, build/icon.png), white on black and
 // black on white. The user picks one in Settings, Appearance.
 import fs from 'node:fs'
 import zlib from 'node:zlib'
 
 const SIZE = 1024
-// Same art as the in-app frog (src/renderer/frog.ts): a solid block with cut-out eyes and smile.
-const FROG = [
-  '.GGGGG...GGGGG.',
-  '.GG.GG...GG.GG.',
-  'GGG.GGGGGGG.GGG',
-  'GGGGGGGGGGGGGGG',
-  'GGGG.GGGGG.GGGG',
-  'GGGGG.....GGGGG',
-  '.GGGGGGGGGGGGG.',
-  '..GG.......GG..',
-]
 const VARIANTS = {
   'icon.png': { bg: [0, 0, 0], frog: [94, 214, 126] },
   'icon-white.png': { bg: [0, 0, 0], frog: [255, 255, 255] },
@@ -26,11 +15,6 @@ const VARIANTS = {
 const margin = 0.1 // macOS icons leave breathing room around the squircle
 const body = SIZE * (1 - 2 * margin)
 const radius = body * 0.225
-// The frog fills about 60% of the tile.
-const px = (body * 0.6) / FROG[0].length
-const fx = (SIZE - px * FROG[0].length) / 2
-const fy = (SIZE - px * FROG.length) / 2 + px * 0.2
-
 /** Signed distance to the rounded square, for smooth edges. */
 function sdf(x, y) {
   const half = body / 2 - radius
@@ -39,7 +23,11 @@ function sdf(x, y) {
   return Math.hypot(dx, dy) - radius
 }
 
-function draw({ bg, frog }) {
+function draw(art, { bg, frog }) {
+  // The frog fills about 62% of the tile, on whole pixels so its edges stay sharp.
+  const px = Math.round((body * 0.62) / art[0].length)
+  const fx = Math.round((SIZE - px * art[0].length) / 2)
+  const fy = Math.round((SIZE - px * art.length) / 2)
   const raw = Buffer.alloc((SIZE * 4 + 1) * SIZE)
   for (let y = 0; y < SIZE; y++) {
     raw[y * (SIZE * 4 + 1)] = 0
@@ -48,8 +36,8 @@ function draw({ bg, frog }) {
       const cover = Math.min(Math.max(0.5 - sdf(x + 0.5, y + 0.5), 0), 1)
       const gx = Math.floor((x - fx) / px)
       const gy = Math.floor((y - fy) / px)
-      const cell = FROG[gy]?.[gx]
-      const rgb = gx >= 0 && cell && cell !== '.' ? frog : bg
+      const cell = art[gy]?.[gx]
+      const rgb = cell === '#' ? frog : bg
       raw[o] = rgb[0]
       raw[o + 1] = rgb[1]
       raw[o + 2] = rgb[2]
@@ -83,9 +71,11 @@ ihdr.writeUInt32BE(SIZE, 4)
 ihdr[8] = 8 // bit depth
 ihdr[9] = 6 // RGBA
 
-fs.mkdirSync('build', { recursive: true })
-for (const [name, colours] of Object.entries(VARIANTS)) {
-  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(draw(colours), { level: 9 })), chunk('IEND', Buffer.alloc(0))])
-  fs.writeFileSync(`build/${name}`, png)
-  console.log(`wrote build/${name}`)
+export function drawIcons(art) {
+  fs.mkdirSync('build', { recursive: true })
+  for (const [name, colours] of Object.entries(VARIANTS)) {
+    const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(draw(art, colours), { level: 9 })), chunk('IEND', Buffer.alloc(0))])
+    fs.writeFileSync(`build/${name}`, png)
+    console.log(`wrote build/${name}`)
+  }
 }

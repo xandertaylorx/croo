@@ -1,3 +1,4 @@
+import type { FrogState } from '../frog/brain.js'
 import type { Item } from '../shared/ipc.js'
 
 type ToolItem = Extract<Item, { kind: 'tool' }>
@@ -23,6 +24,11 @@ const ACTIONS: Record<string, Action> = {
 }
 
 export const actionOf = (name: string): Action => ACTIONS[name] ?? 'other'
+
+const DOING: Record<Action, FrogState> = { edit: 'typing', command: 'running', read: 'reading', search: 'searching', web: 'browsing', other: 'working' }
+
+/** What the frog does while a tool runs. */
+export const frogDoing = (tool: string): FrogState => DOING[actionOf(tool)]
 
 /** Edits and commands are what the user cares about most, so they win when the summary has to be short. */
 const PRIORITY: Action[] = ['edit', 'command', 'read', 'search', 'web', 'other']

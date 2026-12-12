@@ -1,5 +1,5 @@
 // Serves the real renderer in a plain browser with made-up data (scripts/site/stub.js), for working on the UI
-// without Electron. Rebuilds on start; open http://localhost:5199/?scene=chat|approve|models|cards|empty
+// without Electron. Rebuilds on start; open http://localhost:5199/?scene=chat|approve|models|cards|empty|live
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'

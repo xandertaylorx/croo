@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.27.0
+
+A new frog. Redrawn from scratch, and now it acts out what Croo is doing.
+
+- **Redrawn**: big dark eyes, hands, feet that stay planted, a pale belly and a proper throat sac. Still a small pixel frog. The app icon, the website and the in-app frog now come from the same art
+- **You can read the work off it**: next to the status line it reads a book while Croo reads files, peers through a magnifying glass while it searches, types on a laptop while it edits, runs while a command runs, surfs while it is on the web, and hammers away at anything else. Long jobs get a set of weights or a cup of tea
+- **It tells you how things stand**: chin in hand and the odd lightbulb while thinking, a hand up (then a tapping foot) when it needs your OK, confetti, a flag or a dance when it is done, and a slump when something went wrong
+- **Better movement**: it crouches before a hop, hangs at the top, squashes on landing and settles. It breathes, blinks, croaks, yawns, waves, listens to music, shelters from the rain, catches flies and nods off when left alone. Click it for a trick
+- **Not in the way**: it takes up no more room than its own body, never covers a button, moves once per pose instead of constantly, stops while off screen, and holds still if your Mac is set to reduce motion
+- **Welcome screen**: it drops in when a session opens and looks down at the message box while you type
+- **Fix**: the frog beside the status line could freeze after its first turn
+
 ## 0.26.0
 
 Settings is now a full page, there is more to make your own, and the agent copes better with every model.
